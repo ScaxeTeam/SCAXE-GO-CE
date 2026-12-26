@@ -11,10 +11,11 @@ const (
 
 type FullChunkDataPacket struct {
 	BasePacket
-	ChunkX int32
-	ChunkZ int32
-	Order  byte
-	Data   []byte
+	ChunkX          int32
+	ChunkZ          int32
+	Order           byte
+	Data            []byte
+	PostSendPackets []DataPacket
 }
 
 func NewFullChunkDataPacket() *FullChunkDataPacket {
@@ -31,7 +32,9 @@ func (p *FullChunkDataPacket) Name() string {
 
 func (p *FullChunkDataPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	logger.DebugPacket("FullChunkDataPacket.Encode", "x", p.ChunkX, "z", p.ChunkZ, "order", p.Order, "len", len(p.Data))
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("FullChunkDataPacket.Encode", "x", p.ChunkX, "z", p.ChunkZ, "order", p.Order, "len", len(p.Data))
+	}
 	stream.WriteInt(p.ChunkX)
 	stream.WriteInt(p.ChunkZ)
 	stream.WriteByte(p.Order)

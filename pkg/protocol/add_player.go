@@ -2,7 +2,6 @@ package protocol
 
 import (
 	"encoding/binary"
-	"fmt"
 
 	"github.com/scaxe/scaxe-go/pkg/logger"
 )
@@ -44,11 +43,15 @@ func (p *AddPlayerPacket) Encode(stream *BinaryStream) error {
 
 	if len(p.RawUUID) == 16 {
 		stream.WriteBytes(p.RawUUID)
-		logger.DebugPacket("AddPlayerPacket Encode", "RawUUID", fmt.Sprintf("%x", p.RawUUID))
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("AddPlayerPacket.Encode", "uuidPresent", true)
+		}
 	} else {
 		rawUUID := parseUUIDToBytes(p.UUID)
 		stream.WriteBytes(rawUUID)
-		logger.DebugPacket("AddPlayerPacket Encode", "UUID", p.UUID, "Raw", fmt.Sprintf("%x", rawUUID))
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("AddPlayerPacket.Encode", "uuidPresent", p.UUID != "")
+		}
 	}
 
 	stream.WriteString16(p.Username)

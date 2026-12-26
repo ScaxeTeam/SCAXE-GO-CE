@@ -8,17 +8,19 @@ import (
 )
 
 const (
-	hotbarSize      = 9
-	playerInvSize   = 36
-	armorSlots      = 4
-	playerTotalSize = playerInvSize + armorSlots
-	SpecialArmor byte = 0x78
+	hotbarSize           = 9
+	playerInvSize        = 36
+	armorSlots           = 4
+	playerTotalSize      = playerInvSize + armorSlots
+	SpecialArmor    byte = 0x78
 )
+
 type PlayerInventory struct {
 	*BaseInventory
 	itemInHandIndex int
 	hotbar          []int
 }
+
 func NewPlayerInventory() *PlayerInventory {
 	inv := &PlayerInventory{
 		BaseInventory:   NewSimpleInventory("Player Inventory", playerTotalSize),
@@ -187,6 +189,7 @@ func (inv *PlayerInventory) SendHeldItem(viewer Viewer, entityID int64) {
 	pk.ItemID = int16(it.ID)
 	pk.ItemCount = int8(it.Count)
 	pk.ItemMeta = uint16(it.Meta)
+	pk.Item = it.Clone()
 	slot := inv.GetHeldItemSlot()
 	if slot < 0 {
 		slot = 0

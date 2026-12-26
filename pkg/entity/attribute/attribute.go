@@ -1,12 +1,14 @@
 package attribute
 
 const (
-	Health              = "minecraft:health"
-	MovementSpeed       = "minecraft:movement_speed"
-	Absorption          = "minecraft:absorption"
-	KnockbackResistance = "minecraft:knockback_resistance"
-	FollowRange         = "minecraft:follow_range"
-	AttackDamage        = "minecraft:attack_damage"
+	Health              = "generic.health"
+	MovementSpeed       = "generic.movementSpeed"
+	Absorption          = "generic.absorption"
+	KnockbackResistance = "generic.knockbackResistance"
+	FollowRange         = "generic.followRange"
+	AttackDamage        = "generic.attackDamage"
+	ExperienceLevel     = "player.level"
+	Experience          = "player.experience"
 )
 
 type Attribute struct {

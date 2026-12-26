@@ -5,7 +5,9 @@ import (
 	"github.com/scaxe/scaxe-go/pkg/nbt"
 	"github.com/scaxe/scaxe-go/pkg/world"
 )
+
 const ChestSize = 27
+
 type Chest struct {
 	SpawnableBase
 	ContainerBase
@@ -13,6 +15,7 @@ type Chest struct {
 	pairX int32
 	pairZ int32
 }
+
 func NewChest(chunk *world.Chunk, nbtData *nbt.CompoundTag) *Chest {
 	c := &Chest{
 		pairX: -1,

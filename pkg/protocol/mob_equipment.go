@@ -1,6 +1,9 @@
 package protocol
 
-import "github.com/scaxe/scaxe-go/pkg/logger"
+import (
+	"github.com/scaxe/scaxe-go/pkg/item"
+	"github.com/scaxe/scaxe-go/pkg/logger"
+)
 
 func init() {
 	RegisterPacket(IDMobEquipment, func() DataPacket { return NewMobEquipmentPacket() })
@@ -8,10 +11,13 @@ func init() {
 
 type MobEquipmentPacket struct {
 	BasePacket
-	EntityID     int64
-	ItemID       int16
-	ItemCount    int8
-	ItemMeta     uint16
+	EntityID  int64
+	ItemID    int16
+	ItemCount int8
+	ItemMeta  uint16
+	// Item 是完整的 Android 0.14.3 槽物品。旧字段保留给现有调用方；
+	// Decode 会同步填写两种表示，Encode 在 Item 非空气时优先使用它。
+	Item         item.Item
 	Slot         uint8
 	SelectedSlot uint8
 }
@@ -35,13 +41,12 @@ func (p *MobEquipmentPacket) Encode(stream *BinaryStream) error {
 
 	stream.WriteBELong(p.EntityID)
 
-	if p.ItemID <= 0 {
-		stream.WriteBEShort(0)
-	} else {
-		stream.WriteBEShort(p.ItemID)
-		stream.WriteByte(uint8(p.ItemCount))
-		stream.WriteBEUShort(p.ItemMeta)
-		stream.WriteLEShort(0)
+	it := p.Item
+	if it.ID == 0 && !it.HasNBT() && p.ItemID > 0 {
+		it = item.NewItem(int(p.ItemID), int(p.ItemMeta), int(p.ItemCount))
+	}
+	if err := stream.WriteSlot(it); err != nil {
+		return err
 	}
 	stream.WriteByte(p.Slot)
 	stream.WriteByte(p.SelectedSlot)
@@ -53,29 +58,33 @@ func (p *MobEquipmentPacket) Decode(stream *BinaryStream) error {
 
 	p.EntityID, err = stream.ReadBELong()
 	if err != nil {
-		logger.DebugPacket("MobEquipment: failed to read EntityID", "error", err)
-		return nil
-	}
-
-	p.ItemID, err = stream.ReadBEShort()
-	if err != nil {
-		logger.DebugPacket("MobEquipment: failed to read ItemID", "error", err)
-		return nil
-	}
-
-	if p.ItemID > 0 {
-		count, _ := stream.ReadByte()
-		p.ItemCount = int8(count)
-		p.ItemMeta, _ = stream.ReadBEUShort()
-
-		nbtLen, _ := stream.ReadLEShort()
-		if nbtLen > 0 {
-			stream.Skip(int(nbtLen))
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("MobEquipment: failed to read EntityID", "error", err)
 		}
+		return err
 	}
 
-	p.Slot, _ = stream.ReadByte()
-	p.SelectedSlot, _ = stream.ReadByte()
+	p.Item, err = stream.ReadSlot()
+	if err != nil {
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("MobEquipment: failed to read item", "error", err)
+		}
+		return err
+	}
+	if !p.Item.IsAir() {
+		p.ItemID = int16(p.Item.ID)
+		p.ItemCount = int8(p.Item.Count)
+		p.ItemMeta = uint16(p.Item.Meta)
+	}
+
+	p.Slot, err = stream.ReadByte()
+	if err != nil {
+		return err
+	}
+	p.SelectedSlot, err = stream.ReadByte()
+	if err != nil {
+		return err
+	}
 
 	return nil
 }

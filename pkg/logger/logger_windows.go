@@ -26,7 +26,7 @@ func enableWindowsVT() {
 	r, _, _ := getConsoleMode.Call(stdout, uintptr(unsafe.Pointer(&mode)))
 	if r == 0 {
 
-		colorEnabled = false
+		colorEnabled.Store(false)
 		return
 	}
 
@@ -34,6 +34,6 @@ func enableWindowsVT() {
 	r, _, _ = setConsoleMode.Call(stdout, uintptr(mode))
 	if r == 0 {
 
-		colorEnabled = false
+		colorEnabled.Store(false)
 	}
 }

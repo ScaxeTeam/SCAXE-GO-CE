@@ -17,6 +17,21 @@ func NewUpdateAttributesPacket() *UpdateAttributesPacket {
 	}
 }
 
+// NewPlayerExperienceUpdatePacket 构造 Android 0.14 用于本地玩家经验显示的
+// 两个属性。集中在协议层可保证 S1F 直译和附魔后的费用校正使用完全相同的
+// 名称、范围与 entity ID，避免两个翻译器逐渐产生不同线格式。
+func NewPlayerExperienceUpdatePacket(progress float32, level int16) *UpdateAttributesPacket {
+	levelAttribute := attribute.NewAttribute(attribute.ExperienceLevel, 0, 2147483647, 0)
+	levelAttribute.SetValue(float32(level))
+	progressAttribute := attribute.NewAttribute(attribute.Experience, 0, 1, 0)
+	progressAttribute.SetValue(progress)
+
+	update := NewUpdateAttributesPacket()
+	update.EntityID = 0
+	update.Entries = append(update.Entries, levelAttribute, progressAttribute)
+	return update
+}
+
 func (p *UpdateAttributesPacket) ID() byte {
 	return IDUpdateAttributes
 }

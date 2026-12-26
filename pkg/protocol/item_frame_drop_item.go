@@ -28,8 +28,7 @@ func (p *ItemFrameDropItemPacket) Encode(stream *BinaryStream) error {
 	stream.WriteInt(p.Z)
 	stream.WriteInt(p.Y)
 	stream.WriteInt(p.X)
-	stream.WriteSlot(p.DropItem)
-	return nil
+	return stream.WriteSlot(p.DropItem)
 }
 
 func (p *ItemFrameDropItemPacket) Decode(stream *BinaryStream) error {

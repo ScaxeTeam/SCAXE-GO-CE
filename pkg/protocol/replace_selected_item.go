@@ -21,8 +21,7 @@ func (p *ReplaceSelectedItemPacket) Name() string {
 
 func (p *ReplaceSelectedItemPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	stream.WriteSlot(p.Slot)
-	return nil
+	return stream.WriteSlot(p.Slot)
 }
 
 func (p *ReplaceSelectedItemPacket) Decode(stream *BinaryStream) error {

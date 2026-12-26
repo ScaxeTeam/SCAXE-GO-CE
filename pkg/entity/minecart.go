@@ -19,19 +19,21 @@ const (
 	DirectionWest  = 4
 	DirectionEast  = 5
 )
+
 type MinecartBase struct {
 	*Entity
-	State int
-	MoveSpeed float64
-	Direction int
-	DisplayBlockID int
+	State            int
+	MoveSpeed        float64
+	Direction        int
+	DisplayBlockID   int
 	DisplayBlockMeta int
-	DisplayOffset int
-	HasDisplayBlock bool
-	MinecartType int
-	CartName string
-	DropItemID int
+	DisplayOffset    int
+	HasDisplayBlock  bool
+	MinecartType     int
+	CartName         string
+	DropItemID       int
 }
+
 func NewMinecartBase(networkID int, name string, cartType int, dropItemID int) *MinecartBase {
 	m := &MinecartBase{
 		Entity:        NewEntity(),
@@ -96,15 +98,18 @@ func (m *MinecartBase) GetDropItemID() int {
 }
 
 const MinecartNetworkID = 84
+
 func NewMinecart() *MinecartBase {
 	const MinecartItemID = 328
 	return NewMinecartBase(MinecartNetworkID, "Minecart", MinecartTypeNormal, MinecartItemID)
 }
 
 const MinecartChestNetworkID = 98
+
 type MinecartChest struct {
 	*MinecartBase
 }
+
 func NewMinecartChest() *MinecartChest {
 	const (
 		ChestMinecartItemID = 342
@@ -118,10 +123,12 @@ func NewMinecartChest() *MinecartChest {
 }
 
 const MinecartHopperNetworkID = 96
+
 type MinecartHopper struct {
 	*MinecartBase
 	Cooldown int
 }
+
 func NewMinecartHopper() *MinecartHopper {
 	const (
 		HopperMinecartItemID = 408
@@ -147,11 +154,13 @@ func (h *MinecartHopper) TickCooldown() {
 }
 
 const MinecartTNTNetworkID = 97
+
 type MinecartTNT struct {
 	*MinecartBase
-	Primed bool
+	Primed    bool
 	FuseTicks int
 }
+
 func NewMinecartTNT() *MinecartTNT {
 	const (
 		TNTMinecartItemID = 407
@@ -170,9 +179,11 @@ func (t *MinecartTNT) Prime() {
 func (t *MinecartTNT) IsPrimed() bool {
 	return t.Primed
 }
+
 type TNTTickResult struct {
 	ShouldExplode bool
 }
+
 func (t *MinecartTNT) TickTNT() TNTTickResult {
 	if !t.Primed {
 		return TNTTickResult{}

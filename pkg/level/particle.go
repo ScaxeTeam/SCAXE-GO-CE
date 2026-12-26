@@ -1,6 +1,7 @@
 package level
 
 import "github.com/scaxe/scaxe-go/pkg/protocol"
+
 const (
 	ParticleBubble                int = 1
 	ParticleCritical              int = 2
@@ -35,6 +36,7 @@ const (
 	ParticleVillagerHappy         int = 31
 	ParticleEnchantmentTable      int = 32
 )
+
 func NewParticlePacket(x, y, z float32, particleType int, data int32) *protocol.LevelEventPacket {
 	pk := protocol.NewLevelEventPacket()
 	pk.EventID = uint16(protocol.EventAddParticleMask) | uint16(particleType&0xFFF)

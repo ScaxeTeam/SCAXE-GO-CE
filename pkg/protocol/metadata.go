@@ -2,7 +2,11 @@ package protocol
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
+	"sort"
+
+	"github.com/scaxe/scaxe-go/pkg/item"
 )
 
 const (
@@ -21,9 +25,16 @@ const (
 	DataAir           = 1
 	DataNametag       = 2
 	DataShowNametag   = 3
+	DataSilent        = 4
+	DataZombieIsBaby  = 12
+	DataAgeableFlags  = 14
+	DataAnimalFlags   = 14
+	DataIsBaby        = 14
 	DataNoAI          = 15
+	DataSlimeSize     = 16
 	DataLeadHolder    = 23
 	DataLeadHolderEID = 23
+	DataLead          = 24
 )
 
 const (
@@ -33,6 +44,10 @@ const (
 	DataFlagSprinting = 3
 	DataFlagAction    = 4
 	DataFlagInvisible = 5
+)
+
+const (
+	DataAnimalFlagIsBaby = 0
 )
 
 type MetadataMap map[int]interface{}
@@ -65,14 +80,23 @@ func (m MetadataMap) PutLong(key int, value int64) {
 	m[key] = value
 }
 
-func EncodeMetadata(m MetadataMap) []byte {
+func (m MetadataMap) PutSlot(key int, value item.Item) {
+	m[key] = value
+}
+
+func EncodeMetadata(m MetadataMap) ([]byte, error) {
 	var buf []byte
 
-	for key, value := range m {
-
-		if key >= 32 {
-			continue
+	keys := make([]int, 0, len(m))
+	for key := range m {
+		if key < 32 {
+			keys = append(keys, key)
 		}
+	}
+	sort.Ints(keys)
+
+	for _, key := range keys {
+		value := m[key]
 
 		var typeID byte
 		switch value.(type) {
@@ -88,6 +112,8 @@ func EncodeMetadata(m MetadataMap) []byte {
 			typeID = DataTypeString
 		case int64:
 			typeID = DataTypeLong
+		case item.Item:
+			typeID = DataTypeSlot
 
 		default:
 			continue
@@ -121,10 +147,16 @@ func EncodeMetadata(m MetadataMap) []byte {
 			b := make([]byte, 8)
 			binary.LittleEndian.PutUint64(b, uint64(v))
 			buf = append(buf, b...)
+		case item.Item:
+			stream := NewBinaryStream()
+			if err := stream.WriteSlot(v); err != nil {
+				return nil, fmt.Errorf("encode metadata slot %d: %w", key, err)
+			}
+			buf = append(buf, stream.Bytes()...)
 		}
 	}
 
 	buf = append(buf, 0x7f)
 
-	return buf
+	return buf, nil
 }

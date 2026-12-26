@@ -5,18 +5,20 @@ import (
 )
 
 const (
-	PrimedTNTNetworkID = 65
-	DefaultFuse = 80
-	ShortFuseMin = 10
-	ShortFuseMax = 30
+	PrimedTNTNetworkID    = 65
+	DefaultFuse           = 80
+	ShortFuseMin          = 10
+	ShortFuseMax          = 30
 	DefaultExplosionForce = 4.0
 )
+
 type PrimedTNT struct {
 	*Entity
-	Fuse int
+	Fuse           int
 	ExplosionForce float64
-	BlockBreaking bool
+	BlockBreaking  bool
 }
+
 func NewPrimedTNT(fuse int) *PrimedTNT {
 	t := &PrimedTNT{
 		Entity:         NewEntity(),
@@ -36,6 +38,7 @@ func NewPrimedTNT(fuse int) *PrimedTNT {
 
 	return t
 }
+
 type PrimedTNTTickResult struct {
 	HasUpdate     bool
 	ShouldExplode bool
@@ -45,6 +48,7 @@ type PrimedTNTTickResult struct {
 	ExplodeY      float64
 	ExplodeZ      float64
 }
+
 func (t *PrimedTNT) TickTNT() PrimedTNTTickResult {
 	result := PrimedTNTTickResult{}
 

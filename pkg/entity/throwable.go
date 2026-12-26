@@ -7,9 +7,11 @@ const (
 
 	EggChickenSpawnChance = 8
 )
+
 type Snowball struct {
 	*Projectile
 }
+
 func NewSnowball(shooterID int64) *Snowball {
 	s := &Snowball{
 		Projectile: NewProjectile(shooterID),
@@ -25,6 +27,7 @@ func NewSnowball(shooterID int64) *Snowball {
 
 	return s
 }
+
 type ThrowableTickResult struct {
 	ProjectileTickResult
 	ShouldSpawnChicken bool
@@ -32,6 +35,7 @@ type ThrowableTickResult struct {
 	SpawnY             float64
 	SpawnZ             float64
 }
+
 func (s *Snowball) TickSnowball(nearbyEntities []IEntity, isCollided bool) ThrowableTickResult {
 	base := s.Projectile.TickProjectile(nearbyEntities, isCollided)
 
@@ -44,9 +48,11 @@ func (s *Snowball) TickSnowball(nearbyEntities []IEntity, isCollided bool) Throw
 
 	return result
 }
+
 type Egg struct {
 	*Projectile
 }
+
 func NewEgg(shooterID int64) *Egg {
 	e := &Egg{
 		Projectile: NewProjectile(shooterID),

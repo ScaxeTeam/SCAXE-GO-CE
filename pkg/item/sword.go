@@ -1,4 +1,5 @@
 package item
+
 type SwordInfo struct {
 	ID           int
 	Name         string
@@ -6,6 +7,7 @@ type SwordInfo struct {
 	AttackDamage float64
 	Durability   int
 }
+
 var swords = map[int]SwordInfo{
 	WOODEN_SWORD: {
 		ID:           WOODEN_SWORD,
@@ -43,6 +45,7 @@ var swords = map[int]SwordInfo{
 		Durability:   1562,
 	},
 }
+
 func IsSword(id int) bool {
 	_, ok := swords[id]
 	return ok

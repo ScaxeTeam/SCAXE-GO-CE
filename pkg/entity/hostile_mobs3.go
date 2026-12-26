@@ -3,6 +3,7 @@ package entity
 import "math/rand"
 
 const CaveSpiderNetworkID = 40
+
 func NewCaveSpider() *Monster {
 	m := NewMonster(CaveSpiderNetworkID, "Cave Spider", 12, 0.7, 0.5, 2)
 	m.DropExpMin = 5
@@ -21,11 +22,13 @@ func CaveSpiderDrops() []ZombieDropItem {
 }
 
 const PigZombieNetworkID = 36
+
 type PigZombie struct {
 	*Monster
-	Angry bool
+	Angry      bool
 	AngerTimer int
 }
+
 func NewPigZombie() *PigZombie {
 	m := NewMonster(PigZombieNetworkID, "Zombie Pigman", 20, 0.6, 1.8, 5)
 	m.DropExpMin = 5
@@ -74,6 +77,7 @@ func PigZombieDrops() []ZombieDropItem {
 }
 
 const WitchNetworkID = 45
+
 func NewWitch() *Monster {
 	m := NewMonster(WitchNetworkID, "Witch", 26, 0.6, 1.8, 0)
 	m.DropExpMin = 5
@@ -106,6 +110,7 @@ func WitchDrops() []ZombieDropItem {
 }
 
 const SilverfishNetworkID = 39
+
 func NewSilverfish() *Monster {
 	m := NewMonster(SilverfishNetworkID, "Silverfish", 8, 0.4, 0.3, 1)
 	m.DropExpMin = 5
@@ -117,10 +122,12 @@ func SilverfishDrops() []ZombieDropItem {
 }
 
 const BatNetworkID = 19
+
 type Bat struct {
 	*Monster
 	Hanging bool
 }
+
 func NewBat() *Bat {
 	m := NewMonster(BatNetworkID, "Bat", 6, 0.5, 0.9, 0)
 	m.DropExpMin = 0

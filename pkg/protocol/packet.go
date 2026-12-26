@@ -118,7 +118,9 @@ func (p *BasePacket) ID() byte {
 
 func EncodeHeader(stream *BinaryStream, id byte) {
 	stream.WriteByte(id)
-	logger.DebugPacket("EncodeHeader", "packetID", id)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("EncodeHeader", "packetID", id)
+	}
 }
 
 func DecodeHeader(stream *BinaryStream, expectedID byte) error {
@@ -129,7 +131,9 @@ func DecodeHeader(stream *BinaryStream, expectedID byte) error {
 	if id != expectedID {
 		logger.Warn("DecodeHeader", "expected", expectedID, "got", id)
 	}
-	logger.DebugPacket("DecodeHeader", "packetID", id)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("DecodeHeader", "packetID", id)
+	}
 	return nil
 }
 
@@ -137,12 +141,9 @@ var PacketPool = make(map[byte]func() DataPacket)
 
 func RegisterPacket(id byte, constructor func() DataPacket) {
 	PacketPool[id] = constructor
-	logger.DebugPacket("RegisterPacket", "id", id, "hex", fmt.Sprintf("0x%02x", id))
-}
-
-func init() {
-	RegisterPacket(IDRespawn, func() DataPacket { return &RespawnPacket{} })
-	RegisterPacket(IDDropItem, func() DataPacket { return &DropItemPacket{} })
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("RegisterPacket", "id", id)
+	}
 }
 
 func GetPacket(id byte) DataPacket {

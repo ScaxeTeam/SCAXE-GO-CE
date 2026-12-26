@@ -6,9 +6,10 @@ import (
 )
 
 const (
-	MaxBrewTime = 400
+	MaxBrewTime  = 400
 	BrewingSlots = 4
 )
+
 var brewingIngredients = map[int16]bool{
 	372: true,
 	348: true,
@@ -25,6 +26,7 @@ var brewingIngredients = map[int16]bool{
 	414: true,
 	289: true,
 }
+
 type BrewingStand struct {
 	SpawnableBase
 	ContainerBase
@@ -33,6 +35,7 @@ type BrewingStand struct {
 	CookTime   int16
 	NeedUpdate bool
 }
+
 func NewBrewingStand(chunk *world.Chunk, nbtData *nbt.CompoundTag) Tile {
 	bs := &BrewingStand{}
 	InitSpawnableBase(&bs.SpawnableBase, TypeBrewingStand, chunk, nbtData)

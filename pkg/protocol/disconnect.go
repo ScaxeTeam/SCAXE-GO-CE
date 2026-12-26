@@ -21,7 +21,11 @@ func (p *DisconnectPacket) Name() string {
 }
 
 func (p *DisconnectPacket) Encode(stream *BinaryStream) error {
-	logger.DebugPacket("DisconnectPacket.Encode", "message", p.Message, "hideScreen", p.HideDisconnectionScreen)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("DisconnectPacket.Encode",
+			"messageBytes", len(p.Message),
+			"hideScreen", p.HideDisconnectionScreen)
+	}
 	EncodeHeader(stream, p.ID())
 	stream.WriteBool(p.HideDisconnectionScreen)
 	if !p.HideDisconnectionScreen {
@@ -45,7 +49,9 @@ func (p *DisconnectPacket) Decode(stream *BinaryStream) error {
 			return err
 		}
 	}
-	logger.DebugPacket("DisconnectPacket.Decode", "message", p.Message)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("DisconnectPacket.Decode", "messageBytes", len(p.Message))
+	}
 	return nil
 }
 

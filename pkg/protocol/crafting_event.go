@@ -1,6 +1,8 @@
 package protocol
 
 import (
+	"fmt"
+
 	"github.com/scaxe/scaxe-go/pkg/item"
 )
 
@@ -32,7 +34,6 @@ func (p *CraftingEventPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *CraftingEventPacket) Decode(stream *BinaryStream) error {
-	DecodeHeader(stream, p.ID())
 	var err error
 
 	p.WindowID, err = stream.ReadByte()
@@ -58,7 +59,14 @@ func (p *CraftingEventPacket) Decode(stream *BinaryStream) error {
 	if err != nil {
 		return err
 	}
-	p.Input = make([]item.Item, inputCount)
+	if err := validateCraftingEventItemCount(
+		"input",
+		inputCount,
+		stream.Len(),
+	); err != nil {
+		return err
+	}
+	p.Input = make([]item.Item, int(inputCount))
 	for i := int32(0); i < inputCount; i++ {
 		p.Input[i], err = readSlot(stream)
 		if err != nil {
@@ -70,7 +78,14 @@ func (p *CraftingEventPacket) Decode(stream *BinaryStream) error {
 	if err != nil {
 		return err
 	}
-	p.Output = make([]item.Item, outputCount)
+	if err := validateCraftingEventItemCount(
+		"output",
+		outputCount,
+		stream.Len(),
+	); err != nil {
+		return err
+	}
+	p.Output = make([]item.Item, int(outputCount))
 	for i := int32(0); i < outputCount; i++ {
 		p.Output[i], err = readSlot(stream)
 		if err != nil {
@@ -78,6 +93,24 @@ func (p *CraftingEventPacket) Decode(stream *BinaryStream) error {
 		}
 	}
 
+	return nil
+}
+
+func validateCraftingEventItemCount(
+	field string,
+	count int32,
+	remaining int,
+) error {
+	// Android 0.14 的 air 槽也至少占一个 big-endian int16。用剩余包体
+	// 推导上限，可同时拒绝负数与不可能的分配，而无需猜测配方数量阈值。
+	if count < 0 || int64(count) > int64(remaining/2) {
+		return fmt.Errorf(
+			"invalid crafting event %s count %d for %d remaining bytes",
+			field,
+			count,
+			remaining,
+		)
+	}
 	return nil
 }
 

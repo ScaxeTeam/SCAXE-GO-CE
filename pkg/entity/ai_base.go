@@ -1,4 +1,5 @@
 package entity
+
 type AIGoal interface {
 	ShouldExecute() bool
 	ShouldContinueExecuting() bool

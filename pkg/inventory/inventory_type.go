@@ -1,10 +1,12 @@
 package inventory
+
 type InventoryType struct {
 	id          int
 	defaultSize int
 	title       string
 	networkType byte
 }
+
 const (
 	TypeChest          = 0
 	TypeDoubleChest    = 1

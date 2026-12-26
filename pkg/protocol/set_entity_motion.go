@@ -24,6 +24,7 @@ func (p *SetEntityMotionPacket) Name() string {
 
 func (p *SetEntityMotionPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
+	stream.WriteInt(1)
 	stream.WriteEntityID(p.EntityID)
 	stream.WriteFloat(p.SpeedX)
 	stream.WriteFloat(p.SpeedY)
@@ -32,7 +33,13 @@ func (p *SetEntityMotionPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *SetEntityMotionPacket) Decode(stream *BinaryStream) error {
-	var err error
+	count, err := stream.ReadInt()
+	if err != nil {
+		return err
+	}
+	if count <= 0 {
+		return nil
+	}
 	p.EntityID, err = stream.ReadEntityID()
 	if err != nil {
 		return err

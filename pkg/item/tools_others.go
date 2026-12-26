@@ -1,4 +1,5 @@
 package item
+
 type AxeInfo struct {
 	ID           int
 	Name         string
@@ -29,6 +30,7 @@ var axes = map[int]AxeInfo{
 		Tier: TierDiamond, AttackDamage: 6, Durability: 1562,
 	},
 }
+
 func IsAxe(id int) bool {
 	_, ok := axes[id]
 	return ok
@@ -49,6 +51,7 @@ func GetAxeTier(id int) int {
 func AllAxeIDs() []int {
 	return []int{WOODEN_AXE, STONE_AXE, IRON_AXE, GOLD_AXE, DIAMOND_AXE}
 }
+
 type ShovelInfo struct {
 	ID           int
 	Name         string
@@ -79,6 +82,7 @@ var shovels = map[int]ShovelInfo{
 		Tier: TierDiamond, AttackDamage: 4, Durability: 1562,
 	},
 }
+
 func IsShovel(id int) bool {
 	_, ok := shovels[id]
 	return ok
@@ -99,6 +103,7 @@ func GetShovelTier(id int) int {
 func AllShovelIDs() []int {
 	return []int{WOODEN_SHOVEL, STONE_SHOVEL, IRON_SHOVEL, GOLD_SHOVEL, DIAMOND_SHOVEL}
 }
+
 type HoeInfo struct {
 	ID           int
 	Name         string
@@ -129,6 +134,7 @@ var hoes = map[int]HoeInfo{
 		Tier: TierDiamond, AttackDamage: 1, Durability: 1562,
 	},
 }
+
 func IsHoe(id int) bool {
 	_, ok := hoes[id]
 	return ok

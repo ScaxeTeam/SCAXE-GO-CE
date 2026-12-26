@@ -5,6 +5,7 @@ import (
 
 	"github.com/scaxe/scaxe-go/pkg/item"
 )
+
 type InventoryHolder interface {
 	GetInventory() Inventory
 }
@@ -57,6 +58,7 @@ type BaseInventory struct {
 
 	OnSlotChangeFunc func(slot int, item item.Item)
 }
+
 func NewBaseInventory(holder InventoryHolder, invType *InventoryType, overrideSize int, overrideTitle string) *BaseInventory {
 	size := invType.GetDefaultSize()
 	if overrideSize > 0 {
@@ -102,7 +104,7 @@ func (inv *BaseInventory) GetItem(slot int) item.Item {
 	if slot < 0 || slot >= inv.size {
 		return item.Item{}
 	}
-	return inv.slots[slot]
+	return inv.slots[slot].Clone()
 }
 
 func (inv *BaseInventory) SetItem(slot int, it item.Item) error {
@@ -115,7 +117,7 @@ func (inv *BaseInventory) SetItem(slot int, it item.Item) error {
 	}
 
 	old := inv.GetItem(slot)
-	inv.slots[slot] = it
+	inv.slots[slot] = it.Clone()
 	inv.OnSlotChange(slot, old, true)
 	return nil
 }
@@ -124,7 +126,7 @@ func (inv *BaseInventory) ClearSlot(index int, send bool) error {
 	if index < 0 || index >= inv.size {
 		return fmt.Errorf("slot index out of bounds: %d", index)
 	}
-	old := inv.slots[index]
+	old := inv.slots[index].Clone()
 	inv.slots[index] = item.Item{}
 	inv.OnSlotChange(index, old, send)
 	return nil
@@ -134,7 +136,7 @@ func (inv *BaseInventory) GetContents() map[int]item.Item {
 	contents := make(map[int]item.Item)
 	for i, it := range inv.slots {
 		if it.ID != 0 {
-			contents[i] = it
+			contents[i] = it.Clone()
 		}
 	}
 	return contents
@@ -143,7 +145,7 @@ func (inv *BaseInventory) GetContents() map[int]item.Item {
 func (inv *BaseInventory) SetContents(items []item.Item, send bool) {
 	for i := 0; i < inv.size; i++ {
 		if i < len(items) && items[i].ID != 0 {
-			inv.slots[i] = items[i]
+			inv.slots[i] = items[i].Clone()
 		} else {
 			inv.slots[i] = item.Item{}
 		}

@@ -18,12 +18,14 @@ const (
 	DyeOrange          = 14
 	DyeBoneMeal        = 15
 )
+
 var DyeNames = [16]string{
 	"Ink Sac", "Rose Red", "Cactus Green", "Cocoa Beans",
 	"Lapis Lazuli", "Purple Dye", "Cyan Dye", "Light Gray Dye",
 	"Gray Dye", "Pink Dye", "Lime Dye", "Dandelion Yellow",
 	"Light Blue Dye", "Magenta Dye", "Orange Dye", "Bone Meal",
 }
+
 func GetDyeName(meta int) string {
 	if meta < 0 || meta > 15 {
 		return "Unknown Dye"
@@ -65,6 +67,7 @@ const (
 	RECORD_11      = 510
 	RECORD_WAIT    = 511
 )
+
 type RecordInfo struct {
 	ID   int
 	Name string
@@ -84,6 +87,7 @@ var records = []RecordInfo{
 	{RECORD_11, "Music Disc - 11"},
 	{RECORD_WAIT, "Music Disc - wait"},
 }
+
 func IsRecord(id int) bool {
 	return id >= RECORD_13 && id <= RECORD_WAIT
 }
@@ -98,6 +102,7 @@ const (
 	BANNER      = 446
 	ARMOR_STAND = 425
 )
+
 func GetBannerColorName(meta int) string {
 	if meta < 0 || meta > 15 {
 		return "White Banner"

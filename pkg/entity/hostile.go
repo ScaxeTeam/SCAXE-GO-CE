@@ -3,16 +3,18 @@ package entity
 import (
 	"github.com/scaxe/scaxe-go/pkg/nbt"
 )
+
 type Monster struct {
 	*Mob
-	AttackDamage int
-	AttackingTick int
+	AttackDamage   int
+	AttackingTick  int
 	TargetEntityID int64
-	MobName string
-	DropExpMin int
-	DropExpMax int
-	IsBabyFlag bool
+	MobName        string
+	DropExpMin     int
+	DropExpMax     int
+	IsBabyFlag     bool
 }
+
 func NewMonster(networkID int, name string, maxHealth int, width, height float64, attackDamage int) *Monster {
 	m := &Monster{
 		Mob:          NewMob(),
@@ -55,9 +57,11 @@ func (m *Monster) SetBaby(baby bool) {
 func (m *Monster) IsBaby() bool {
 	return m.IsBabyFlag
 }
+
 type MonsterTickResult struct {
 	HasUpdate bool
 }
+
 func (m *Monster) TickMonster() MonsterTickResult {
 	result := MonsterTickResult{}
 	if m.AttackingTick > 0 {
@@ -87,6 +91,7 @@ func (m *Monster) LoadMonsterFromNBT() {
 func (m *Monster) GetName() string {
 	return m.MobName
 }
+
 type HostileMobInfo struct {
 	NetworkID    int
 	Name         string
@@ -98,6 +103,7 @@ type HostileMobInfo struct {
 	DropExpMax   int
 	BurnInDay    bool
 }
+
 var hostileMobs = map[int]HostileMobInfo{
 	32: {NetworkID: 32, Name: "Zombie", MaxHealth: 20, Width: 0.6, Height: 1.8, AttackDamage: 4, DropExpMin: 5, DropExpMax: 5, BurnInDay: true},
 	34: {NetworkID: 34, Name: "Skeleton", MaxHealth: 20, Width: 0.6, Height: 1.8, AttackDamage: 4, DropExpMin: 5, DropExpMax: 5, BurnInDay: true},
@@ -112,6 +118,7 @@ var hostileMobs = map[int]HostileMobInfo{
 	42: {NetworkID: 42, Name: "Magma Cube", MaxHealth: 16, Width: 2.0, Height: 2.0, AttackDamage: 3, DropExpMin: 1, DropExpMax: 4},
 	39: {NetworkID: 39, Name: "Zombie Pigman", MaxHealth: 20, Width: 0.6, Height: 1.8, AttackDamage: 5, DropExpMin: 5, DropExpMax: 5},
 }
+
 func GetHostileMobInfo(networkID int) *HostileMobInfo {
 	if info, ok := hostileMobs[networkID]; ok {
 		return &info

@@ -8,6 +8,7 @@ import (
 	"github.com/scaxe/scaxe-go/pkg/nbt"
 	"github.com/scaxe/scaxe-go/pkg/world"
 )
+
 const (
 	TypeSign         = "Sign"
 	TypeChest        = "Chest"
@@ -26,11 +27,13 @@ const (
 	TypeComparator   = "Comparator"
 	TypeNoteblock    = "Noteblock"
 )
+
 var tileCounter int64
 
 func nextTileID() int64 {
 	return atomic.AddInt64(&tileCounter, 1)
 }
+
 type TileFactory func(chunk *world.Chunk, nbtData *nbt.CompoundTag) Tile
 
 var (
@@ -38,6 +41,7 @@ var (
 	knownTiles = map[string]TileFactory{}
 	shortNames = map[string]string{}
 )
+
 func RegisterTile(typeName string, factory TileFactory) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
@@ -53,6 +57,7 @@ func CreateTile(typeName string, chunk *world.Chunk, nbtData *nbt.CompoundTag) T
 	}
 	return factory(chunk, nbtData)
 }
+
 type Tile interface {
 	GetID() int64
 	GetSaveID() string
@@ -77,6 +82,7 @@ type BaseTile struct {
 
 	closed bool
 }
+
 func InitBaseTile(t *BaseTile, saveID string, chunk *world.Chunk, nbtData *nbt.CompoundTag) {
 	t.id = nextTileID()
 	t.saveID = saveID
@@ -134,12 +140,14 @@ func (t *BaseTile) Close() {
 func (t *BaseTile) String() string {
 	return fmt.Sprintf("Tile(%s, id=%d, pos=[%d,%d,%d])", t.saveID, t.id, t.X, t.Y, t.Z)
 }
+
 type TileManager struct {
 	mu          sync.RWMutex
 	tiles       map[int64]Tile
 	tilesByPos  map[int64]Tile
 	updateTiles map[int64]Tile
 }
+
 func NewTileManager() *TileManager {
 	return &TileManager{
 		tiles:       make(map[int64]Tile),

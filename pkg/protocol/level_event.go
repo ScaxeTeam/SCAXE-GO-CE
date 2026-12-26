@@ -86,7 +86,6 @@ func (p *LevelEventPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *LevelEventPacket) Decode(stream *BinaryStream) error {
-	DecodeHeader(stream, p.ID())
 	var err error
 	p.EventID, err = stream.ReadBEUShort()
 	if err != nil {

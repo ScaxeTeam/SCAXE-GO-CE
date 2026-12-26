@@ -32,7 +32,9 @@ func (p *RequestChunkRadiusPacket) Decode(stream *BinaryStream) error {
 		logger.Error("RequestChunkRadiusPacket.Decode", "error", err)
 		return err
 	}
-	logger.DebugPacket("RequestChunkRadiusPacket.Decode", "radius", p.Radius)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("RequestChunkRadiusPacket.Decode", "radius", p.Radius)
+	}
 	return nil
 }
 

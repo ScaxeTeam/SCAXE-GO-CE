@@ -20,6 +20,7 @@ const (
 	blockUnpoweredRepeater   uint8 = 93
 	blockUnpoweredComparator uint8 = 149
 )
+
 var doorItemToBlock = map[int]uint8{
 	WOODEN_DOOR:   blockWoodenDoor,
 	IRON_DOOR:     blockIronDoor,
@@ -29,6 +30,7 @@ var doorItemToBlock = map[int]uint8{
 	ACACIA_DOOR:   blockAcaciaDoor,
 	DARK_OAK_DOOR: blockDarkOakDoor,
 }
+
 func IsDoorItem(id int) bool {
 	_, ok := doorItemToBlock[id]
 	return ok
@@ -39,6 +41,7 @@ func GetDoorBlockID(id int) uint8 {
 	}
 	return 0
 }
+
 const (
 	BoatWoodOak     = 0
 	BoatWoodSpruce  = 1
@@ -47,6 +50,7 @@ const (
 	BoatWoodAcacia  = 4
 	BoatWoodDarkOak = 5
 )
+
 var boatItemToWood = map[int]int{
 	BOAT:          BoatWoodOak,
 	SPRUCE_BOAT:   BoatWoodSpruce,
@@ -55,6 +59,7 @@ var boatItemToWood = map[int]int{
 	ACACIA_BOAT:   BoatWoodAcacia,
 	DARK_OAK_BOAT: BoatWoodDarkOak,
 }
+
 func IsBoatItem(id int) bool {
 	_, ok := boatItemToWood[id]
 	return ok
@@ -65,6 +70,7 @@ func GetBoatWoodType(id int) int {
 	}
 	return -1
 }
+
 var placeableItemToBlock = map[int]uint8{
 	SIGN:          blockSignPost,
 	BED:           blockBedBlock,
@@ -78,6 +84,7 @@ var placeableItemToBlock = map[int]uint8{
 	REPEATER:      blockUnpoweredRepeater,
 	COMPARATOR:    blockUnpoweredComparator,
 }
+
 func IsPlaceableItem(id int) bool {
 	if IsDoorItem(id) || IsBoatItem(id) {
 		return true

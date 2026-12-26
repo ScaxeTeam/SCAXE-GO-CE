@@ -1,8 +1,6 @@
 package protocol
 
 import (
-	"fmt"
-
 	"github.com/scaxe/scaxe-go/pkg/logger"
 )
 
@@ -48,7 +46,11 @@ func (p *PlayerListPacket) Encode(stream *BinaryStream) error {
 	for _, entry := range p.Entries {
 
 		rawUUID := parseUUIDToBytes(entry.UUID)
-		logger.DebugPacket("PlayerListPacket Encode", "UUID", entry.UUID, "Raw", fmt.Sprintf("%x", rawUUID), "Type", p.Type)
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("PlayerListPacket.Encode",
+				"uuidPresent", entry.UUID != "",
+				"type", p.Type)
+		}
 		stream.WriteBytes(rawUUID)
 
 		if p.Type == PlayerListTypeAdd {
@@ -92,15 +94,15 @@ func (p *PlayerListPacket) Decode(stream *BinaryStream) error {
 			if err != nil {
 				return err
 			}
-			entry.Username, err = stream.ReadString()
+			entry.Username, err = stream.ReadString16()
 			if err != nil {
 				return err
 			}
-			entry.SkinName, err = stream.ReadString()
+			entry.SkinName, err = stream.ReadString16()
 			if err != nil {
 				return err
 			}
-			entry.SkinData, err = stream.ReadString()
+			entry.SkinData, err = stream.ReadString16()
 			if err != nil {
 				return err
 			}

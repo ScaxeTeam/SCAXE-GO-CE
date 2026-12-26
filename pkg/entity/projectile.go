@@ -5,16 +5,18 @@ import (
 
 	"github.com/scaxe/scaxe-go/pkg/nbt"
 )
+
 type Projectile struct {
 	*Entity
-	ShootingEntityID int64
-	BaseDamage float64
-	HadCollision bool
-	IsCritical bool
+	ShootingEntityID  int64
+	BaseDamage        float64
+	HadCollision      bool
+	IsCritical        bool
 	DragBeforeGravity bool
-	ProjectileAge int
-	MaxAge int
+	ProjectileAge     int
+	MaxAge            int
 }
+
 func NewProjectile(shooterID int64) *Projectile {
 	p := &Projectile{
 		Entity:            NewEntity(),
@@ -36,6 +38,7 @@ func NewProjectile(shooterID int64) *Projectile {
 
 	return p
 }
+
 type ProjectileTickResult struct {
 	HasUpdate   bool
 	HitEntityID int64
@@ -43,6 +46,7 @@ type ProjectileTickResult struct {
 	ShouldClose bool
 	Damage      float64
 }
+
 func (p *Projectile) TickProjectile(nearbyEntities []IEntity, isCollided bool) ProjectileTickResult {
 	result := ProjectileTickResult{}
 

@@ -1,4 +1,5 @@
 package item
+
 type PickaxeInfo struct {
 	ID           int
 	Name         string
@@ -6,6 +7,7 @@ type PickaxeInfo struct {
 	AttackDamage float64
 	Durability   int
 }
+
 var pickaxes = map[int]PickaxeInfo{
 	WOODEN_PICKAXE: {
 		ID:           WOODEN_PICKAXE,
@@ -43,6 +45,7 @@ var pickaxes = map[int]PickaxeInfo{
 		Durability:   1562,
 	},
 }
+
 func IsPickaxe(id int) bool {
 	_, ok := pickaxes[id]
 	return ok

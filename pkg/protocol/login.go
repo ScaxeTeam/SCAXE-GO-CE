@@ -35,7 +35,9 @@ func (p *LoginPacket) Name() string {
 }
 
 func (p *LoginPacket) Encode(stream *BinaryStream) error {
-	logger.DebugPacket("LoginPacket.Encode", "username", p.Username, "protocol", p.Protocol)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("LoginPacket.Encode", "usernameBytes", len(p.Username), "protocol", p.Protocol)
+	}
 	EncodeHeader(stream, p.ID())
 	stream.WriteString16(p.Username)
 	stream.WriteInt(p.Protocol)
@@ -55,7 +57,10 @@ func (p *LoginPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *LoginPacket) Decode(stream *BinaryStream) error {
-	logger.DebugPacket("LoginPacket.Decode", "start", true, "len", stream.Len())
+	capture := logger.IsDebugPacketEnabled()
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "start", true, "len", stream.Len())
+	}
 
 	var err error
 
@@ -64,28 +69,36 @@ func (p *LoginPacket) Decode(stream *BinaryStream) error {
 		logger.Error("LoginPacket.Decode", "error", "failed to read username", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "username", p.Username)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "usernameBytes", len(p.Username))
+	}
 
 	p.Protocol, err = stream.ReadInt()
 	if err != nil {
 		logger.Error("LoginPacket.Decode", "error", "failed to read protocol1", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "protocol1", p.Protocol)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "protocol1", p.Protocol)
+	}
 
 	protocol2, err := stream.ReadInt()
 	if err != nil {
 		logger.Error("LoginPacket.Decode", "error", "failed to read protocol2", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "protocol2", protocol2)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "protocol2", protocol2)
+	}
 
 	p.ClientID, err = stream.ReadLong()
 	if err != nil {
 		logger.Error("LoginPacket.Decode", "error", "failed to read clientId", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "clientId", p.ClientID)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "clientIdPresent", true)
+	}
 
 	uuidBytes, err := stream.ReadBytes(16)
 	if err != nil {
@@ -93,29 +106,34 @@ func (p *LoginPacket) Decode(stream *BinaryStream) error {
 		return err
 	}
 	p.ClientUUID = formatUUID(uuidBytes)
-	logger.DebugPacket("LoginPacket.Decode", "uuid", p.ClientUUID)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "uuidPresent", p.ClientUUID != "")
+	}
 
 	p.ServerAddress, err = stream.ReadString16()
 	if err != nil {
 		logger.Error("LoginPacket.Decode", "error", "failed to read serverAddress", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "serverAddress", p.ServerAddress)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "serverAddressBytes", len(p.ServerAddress))
+	}
 
-	clientSecret, err := stream.ReadString16()
+	_, err = stream.ReadString16()
 	if err != nil {
 
 		logger.Error("LoginPacket.Decode", "error", "failed to read clientSecret", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "clientSecret", clientSecret)
 
 	p.SkinID, err = stream.ReadString16()
 	if err != nil {
 		logger.Error("LoginPacket.Decode", "error", "failed to read skinName", "err", err)
 		return err
 	}
-	logger.DebugPacket("LoginPacket.Decode", "skinName", p.SkinID)
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "skinNameBytes", len(p.SkinID))
+	}
 
 	skinData, err := stream.ReadString16()
 	if err != nil {
@@ -124,9 +142,11 @@ func (p *LoginPacket) Decode(stream *BinaryStream) error {
 		return err
 	}
 	p.SkinData = []byte(skinData)
-	logger.DebugPacket("LoginPacket.Decode", "skinDataLen", len(p.SkinData))
+	if capture {
+		logger.DebugPacket("LoginPacket.Decode", "skinDataLen", len(p.SkinData))
+	}
 
-	logger.Info("LoginPacket.Decode", "success", true, "username", p.Username, "protocol", p.Protocol, "uuid", p.ClientUUID)
+	logger.Info("LoginPacket.Decode", "success", true, "username", p.Username, "protocol", p.Protocol)
 	return nil
 }
 
@@ -144,7 +164,10 @@ func formatUUID(data []byte) string {
 }
 
 func (p *LoginPacket) parseChainData() {
-	logger.DebugPacket("LoginPacket.parseChainData", "chainLength", len(p.ChainData))
+	capture := logger.IsDebugPacketEnabled()
+	if capture {
+		logger.DebugPacket("LoginPacket.parseChainData", "chainLength", len(p.ChainData))
+	}
 
 	var chainWrapper struct {
 		Chain []string `json:"chain"`
@@ -170,11 +193,15 @@ func (p *LoginPacket) parseChainData() {
 		if extraData, ok := claims["extraData"].(map[string]interface{}); ok {
 			if displayName, ok := extraData["displayName"].(string); ok {
 				p.Username = displayName
-				logger.DebugPacket("LoginPacket.parseChainData", "foundUsername", displayName)
+				if capture {
+					logger.DebugPacket("LoginPacket.parseChainData", "foundUsernameBytes", len(displayName))
+				}
 			}
 			if identity, ok := extraData["identity"].(string); ok {
 				p.ClientUUID = identity
-				logger.DebugPacket("LoginPacket.parseChainData", "foundUUID", identity)
+				if capture {
+					logger.DebugPacket("LoginPacket.parseChainData", "foundUUID", identity != "")
+				}
 			}
 		}
 	}
@@ -183,6 +210,7 @@ func (p *LoginPacket) parseChainData() {
 }
 
 func (p *LoginPacket) parseClientData() {
+	capture := logger.IsDebugPacketEnabled()
 	payload := extractJWTPayload(p.ClientData)
 	if payload == "" {
 		return
@@ -196,27 +224,37 @@ func (p *LoginPacket) parseClientData() {
 
 	if skinID, ok := claims["SkinId"].(string); ok {
 		p.SkinID = skinID
-		logger.DebugPacket("LoginPacket.parseClientData", "skinID", skinID)
+		if capture {
+			logger.DebugPacket("LoginPacket.parseClientData", "skinIDBytes", len(skinID))
+		}
 	}
 
 	if serverAddr, ok := claims["ServerAddress"].(string); ok {
 		p.ServerAddress = serverAddr
-		logger.DebugPacket("LoginPacket.parseClientData", "serverAddress", serverAddr)
+		if capture {
+			logger.DebugPacket("LoginPacket.parseClientData", "serverAddressBytes", len(serverAddr))
+		}
 	}
 
 	if langCode, ok := claims["LanguageCode"].(string); ok {
 		p.LanguageCode = langCode
-		logger.DebugPacket("LoginPacket.parseClientData", "languageCode", langCode)
+		if capture {
+			logger.DebugPacket("LoginPacket.parseClientData", "languageCodeBytes", len(langCode))
+		}
 	}
 
 	if deviceOS, ok := claims["DeviceOS"].(float64); ok {
 		p.DeviceOS = int32(deviceOS)
-		logger.DebugPacket("LoginPacket.parseClientData", "deviceOS", p.DeviceOS)
+		if capture {
+			logger.DebugPacket("LoginPacket.parseClientData", "deviceOS", p.DeviceOS)
+		}
 	}
 
 	if deviceModel, ok := claims["DeviceModel"].(string); ok {
 		p.DeviceModel = deviceModel
-		logger.DebugPacket("LoginPacket.parseClientData", "deviceModel", deviceModel)
+		if capture {
+			logger.DebugPacket("LoginPacket.parseClientData", "deviceModelBytes", len(deviceModel))
+		}
 	}
 }
 
@@ -308,8 +346,14 @@ func base64Decode(s string) ([]byte, error) {
 
 func init() {
 	RegisterPacket(IDLogin, func() DataPacket { return NewLoginPacket() })
-	RegisterPacket(IDContainerSetContent, func() DataPacket { return &ContainerSetContentPacket{} })
-	RegisterPacket(IDContainerSetSlot, func() DataPacket { return &ContainerSetSlotPacket{} })
-	RegisterPacket(IDUseItem, func() DataPacket { return &UseItemPacket{} })
-	RegisterPacket(IDUpdateBlock, func() DataPacket { return &UpdateBlockPacket{} })
+	RegisterPacket(IDContainerSetContent, func() DataPacket {
+		return &ContainerSetContentPacket{BasePacket: BasePacket{PacketID: IDContainerSetContent}}
+	})
+	RegisterPacket(IDContainerSetSlot, func() DataPacket {
+		return &ContainerSetSlotPacket{BasePacket: BasePacket{PacketID: IDContainerSetSlot}}
+	})
+	RegisterPacket(IDUseItem, func() DataPacket { return NewUseItemPacket() })
+	RegisterPacket(IDUpdateBlock, func() DataPacket {
+		return &UpdateBlockPacket{BasePacket: BasePacket{PacketID: IDUpdateBlock}}
+	})
 }

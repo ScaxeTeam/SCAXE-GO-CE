@@ -9,8 +9,9 @@ import (
 
 const (
 	MaxTransactionsPerGroup = 50
-	TransactionTimeout = 8.0
+	TransactionTimeout      = 8.0
 )
+
 type Transaction struct {
 	inventory    Inventory
 	slot         int
@@ -18,6 +19,7 @@ type Transaction struct {
 	targetItem   item.Item
 	creationTime float64
 }
+
 func NewTransaction(inv Inventory, slot int, sourceItem, targetItem item.Item) *Transaction {
 	return &Transaction{
 		inventory:    inv,
@@ -33,14 +35,16 @@ func (t *Transaction) GetSlot() int             { return t.slot }
 func (t *Transaction) GetSourceItem() item.Item { return t.sourceItem }
 func (t *Transaction) GetTargetItem() item.Item { return t.targetItem }
 func (t *Transaction) GetCreationTime() float64 { return t.creationTime }
+
 type TransactionGroup struct {
 	source       Viewer
 	transactions []*Transaction
 	inventories  map[Inventory]bool
 	hasExecuted  bool
 	creationTime float64
-	OnExecute func(g *TransactionGroup) bool
+	OnExecute    func(g *TransactionGroup) bool
 }
+
 func NewTransactionGroup(source Viewer) *TransactionGroup {
 	return &TransactionGroup{
 		source:       source,

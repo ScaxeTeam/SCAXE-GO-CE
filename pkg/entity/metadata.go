@@ -1,9 +1,10 @@
 package entity
 
 import (
-	"bytes"
-	"encoding/binary"
-	_ "math"
+	"fmt"
+
+	"github.com/scaxe/scaxe-go/pkg/item"
+	"github.com/scaxe/scaxe-go/pkg/protocol"
 )
 
 const (
@@ -126,6 +127,10 @@ func (m *MetadataStore) SetLong(key int, value int64) {
 	m.Properties[key] = &MetadataProperty{Type: DataTypeLong, Value: value}
 }
 
+func (m *MetadataStore) SetSlot(key int, value item.Item) {
+	m.Properties[key] = &MetadataProperty{Type: DataTypeSlot, Value: value.Clone()}
+}
+
 func (m *MetadataStore) GetByte(key int) byte {
 	if prop, ok := m.Properties[key]; ok {
 		if v, ok := prop.Value.(byte); ok {
@@ -180,6 +185,15 @@ func (m *MetadataStore) GetLong(key int) int64 {
 	return 0
 }
 
+func (m *MetadataStore) GetSlot(key int) item.Item {
+	if prop, ok := m.Properties[key]; ok {
+		if value, ok := prop.Value.(item.Item); ok {
+			return value.Clone()
+		}
+	}
+	return item.Air()
+}
+
 func (m *MetadataStore) SetFlag(propertyKey int, flagBit int, value bool) {
 	current := m.GetByte(propertyKey)
 	if value {
@@ -200,100 +214,70 @@ func (m *MetadataStore) Clone() *MetadataStore {
 		Properties: make(map[int]*MetadataProperty),
 	}
 	for k, v := range m.Properties {
+		value := v.Value
+		if slot, ok := value.(item.Item); ok {
+			value = slot.Clone()
+		}
 		clone.Properties[k] = &MetadataProperty{
 			Type:  v.Type,
-			Value: v.Value,
+			Value: value,
 		}
 	}
 	return clone
 }
 
-func (m *MetadataStore) Encode() []byte {
-	buf := new(bytes.Buffer)
-
+func (m *MetadataStore) Encode() ([]byte, error) {
+	metadata := protocol.NewMetadataMap()
 	for index, prop := range m.Properties {
-
-		header := byte((prop.Type << 5) | (index & 0x1F))
-		buf.WriteByte(header)
-
-		m.writeValue(buf, prop.Type, prop.Value)
+		if index < 0 || index >= 32 {
+			continue
+		}
+		switch prop.Type {
+		case DataTypeByte:
+			value, ok := prop.Value.(byte)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects byte, got %T", index, prop.Value)
+			}
+			metadata.PutByte(index, value)
+		case DataTypeShort:
+			value, ok := prop.Value.(int16)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects int16, got %T", index, prop.Value)
+			}
+			metadata.PutShort(index, value)
+		case DataTypeInt:
+			value, ok := prop.Value.(int32)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects int32, got %T", index, prop.Value)
+			}
+			metadata.PutInt(index, value)
+		case DataTypeFloat:
+			value, ok := prop.Value.(float32)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects float32, got %T", index, prop.Value)
+			}
+			metadata.PutFloat(index, value)
+		case DataTypeString:
+			value, ok := prop.Value.(string)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects string, got %T", index, prop.Value)
+			}
+			metadata.PutString(index, value)
+		case DataTypeSlot:
+			value, ok := prop.Value.(item.Item)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects item, got %T", index, prop.Value)
+			}
+			metadata.PutSlot(index, value)
+		case DataTypeLong:
+			value, ok := prop.Value.(int64)
+			if !ok {
+				return nil, fmt.Errorf("metadata %d expects int64, got %T", index, prop.Value)
+			}
+			metadata.PutLong(index, value)
+		default:
+			return nil, fmt.Errorf("metadata %d has unsupported type %d", index, prop.Type)
+		}
 	}
-
-	buf.WriteByte(0x7f)
-	return buf.Bytes()
-}
-
-func (m *MetadataStore) writeValue(buf *bytes.Buffer, typeID int, value interface{}) {
-	switch typeID {
-	case DataTypeByte:
-		if v, ok := value.(byte); ok {
-			buf.WriteByte(v)
-		} else if v, ok := value.(int); ok {
-			buf.WriteByte(byte(v))
-		} else {
-			buf.WriteByte(0)
-		}
-	case DataTypeShort:
-		var v int16
-		if val, ok := value.(int16); ok {
-			v = val
-		} else if val, ok := value.(int); ok {
-			v = int16(val)
-		}
-		binary.Write(buf, binary.LittleEndian, v)
-	case DataTypeInt:
-		var v int32
-		if val, ok := value.(int32); ok {
-			v = val
-		} else if val, ok := value.(int); ok {
-			v = int32(val)
-		}
-		binary.Write(buf, binary.LittleEndian, v)
-	case DataTypeFloat:
-		var v float32
-		if val, ok := value.(float32); ok {
-			v = val
-		} else if val, ok := value.(float64); ok {
-			v = float32(val)
-		}
-		binary.Write(buf, binary.LittleEndian, v)
-	case DataTypeString:
-		v, ok := value.(string)
-		if !ok {
-			v = ""
-		}
-		length := int16(len(v))
-		binary.Write(buf, binary.LittleEndian, length)
-		buf.WriteString(v)
-	case DataTypeSlot:
-
-		if parts, ok := value.([]int); ok && len(parts) >= 3 {
-			binary.Write(buf, binary.LittleEndian, int16(parts[0]))
-			buf.WriteByte(byte(parts[1]))
-			binary.Write(buf, binary.LittleEndian, int16(parts[2]))
-		} else {
-
-			binary.Write(buf, binary.LittleEndian, int16(0))
-			buf.WriteByte(0)
-			binary.Write(buf, binary.LittleEndian, int16(0))
-		}
-	case DataTypePos:
-		if parts, ok := value.([]int); ok && len(parts) >= 3 {
-			binary.Write(buf, binary.LittleEndian, int32(parts[0]))
-			binary.Write(buf, binary.LittleEndian, int32(parts[1]))
-			binary.Write(buf, binary.LittleEndian, int32(parts[2]))
-		} else {
-			binary.Write(buf, binary.LittleEndian, int32(0))
-			binary.Write(buf, binary.LittleEndian, int32(0))
-			binary.Write(buf, binary.LittleEndian, int32(0))
-		}
-	case DataTypeLong:
-		var v int64
-		if val, ok := value.(int64); ok {
-			v = val
-		} else if val, ok := value.(int); ok {
-			v = int64(val)
-		}
-		binary.Write(buf, binary.LittleEndian, v)
-	}
+	return protocol.EncodeMetadata(metadata)
 }

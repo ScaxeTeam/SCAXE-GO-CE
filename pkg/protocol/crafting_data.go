@@ -1,8 +1,8 @@
 package protocol
 
 import (
-	"github.com/google/uuid"
 	"github.com/scaxe/scaxe-go/pkg/item"
+	"github.com/google/uuid"
 )
 
 const (
@@ -70,16 +70,20 @@ func (p *CraftingDataPacket) Name() string {
 	return "CraftingDataPacket"
 }
 
-func (p *CraftingDataPacket) AddShapelessRecipe(recipe ShapelessRecipe) {
+func (p *CraftingDataPacket) AddShapelessRecipe(recipe ShapelessRecipe) error {
 	stream := NewBinaryStream()
 
 	stream.WriteInt(int32(len(recipe.Inputs)))
 	for _, inp := range recipe.Inputs {
-		stream.WriteSlot(inp)
+		if err := stream.WriteSlot(inp); err != nil {
+			return err
+		}
 	}
 
 	stream.WriteInt(1)
-	stream.WriteSlot(recipe.Output)
+	if err := stream.WriteSlot(recipe.Output); err != nil {
+		return err
+	}
 
 	stream.WriteUUID(recipe.UUID.String())
 
@@ -87,20 +91,25 @@ func (p *CraftingDataPacket) AddShapelessRecipe(recipe ShapelessRecipe) {
 		Type: EntryShapeless,
 		Data: stream.Bytes(),
 	})
+	return nil
 }
 
-func (p *CraftingDataPacket) AddShapedRecipe(recipe ShapedRecipe) {
+func (p *CraftingDataPacket) AddShapedRecipe(recipe ShapedRecipe) error {
 	stream := NewBinaryStream()
 
 	stream.WriteInt(recipe.Width)
 	stream.WriteInt(recipe.Height)
 
 	for _, inp := range recipe.Inputs {
-		stream.WriteSlot(inp)
+		if err := stream.WriteSlot(inp); err != nil {
+			return err
+		}
 	}
 
 	stream.WriteInt(1)
-	stream.WriteSlot(recipe.Output)
+	if err := stream.WriteSlot(recipe.Output); err != nil {
+		return err
+	}
 
 	stream.WriteUUID(recipe.UUID.String())
 
@@ -108,9 +117,10 @@ func (p *CraftingDataPacket) AddShapedRecipe(recipe ShapedRecipe) {
 		Type: EntryShaped,
 		Data: stream.Bytes(),
 	})
+	return nil
 }
 
-func (p *CraftingDataPacket) AddFurnaceRecipe(recipe FurnaceRecipe) {
+func (p *CraftingDataPacket) AddFurnaceRecipe(recipe FurnaceRecipe) error {
 	stream := NewBinaryStream()
 
 	entryType := EntryFurnace
@@ -122,12 +132,15 @@ func (p *CraftingDataPacket) AddFurnaceRecipe(recipe FurnaceRecipe) {
 		stream.WriteInt(recipe.InputID)
 	}
 
-	stream.WriteSlot(recipe.Output)
+	if err := stream.WriteSlot(recipe.Output); err != nil {
+		return err
+	}
 
 	p.Entries = append(p.Entries, CraftingEntry{
 		Type: entryType,
 		Data: stream.Bytes(),
 	})
+	return nil
 }
 
 func (p *CraftingDataPacket) AddEnchantList(list EnchantmentList) {
@@ -141,7 +154,9 @@ func (p *CraftingDataPacket) AddEnchantList(list EnchantmentList) {
 			stream.WriteInt(ench.ID)
 			stream.WriteInt(ench.Level)
 		}
-		stream.WriteString(entry.RandomName)
+		// Android 0.14 的 PacketUtil::writeString 使用大端 uint16 长度，
+		// 不是后续协议常见的 VarInt 字符串。
+		stream.WriteString16(entry.RandomName)
 	}
 
 	p.Entries = append(p.Entries, CraftingEntry{
@@ -170,8 +185,6 @@ func (p *CraftingDataPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *CraftingDataPacket) Decode(stream *BinaryStream) error {
-	DecodeHeader(stream, p.ID())
-
 	return nil
 }
 

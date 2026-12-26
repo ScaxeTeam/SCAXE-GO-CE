@@ -36,8 +36,7 @@ func (p *ContainerSetSlotPacket) Encode(stream *BinaryStream) error {
 		stream.WriteShort(int16(p.HotbarSlot))
 	}
 
-	stream.WriteSlot(p.Item)
-	return nil
+	return stream.WriteSlot(p.Item)
 }
 
 func (p *ContainerSetSlotPacket) Decode(stream *BinaryStream) error {
@@ -56,6 +55,6 @@ func (p *ContainerSetSlotPacket) Decode(stream *BinaryStream) error {
 		return err
 	}
 	p.HotbarSlot = uint16(hotbar)
-	p.Item, err = readSlot(stream)
+	p.Item, err = stream.ReadSlot()
 	return err
 }

@@ -3,7 +3,6 @@ package protocol
 type SetHealthPacket struct {
 	BasePacket
 	Health int32
-
 }
 
 func NewSetHealthPacket() *SetHealthPacket {

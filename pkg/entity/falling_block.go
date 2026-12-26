@@ -8,14 +8,16 @@ import (
 
 const (
 	FallingBlockNetworkID = 66
-	AnvilBlockID = 145
-	AnvilMaxFallDamage = 40.0
+	AnvilBlockID          = 145
+	AnvilMaxFallDamage    = 40.0
 )
+
 type FallingBlock struct {
 	*Entity
-	BlockID int
+	BlockID   int
 	BlockMeta int
 }
+
 func NewFallingBlock(blockID, blockMeta int) *FallingBlock {
 	fb := &FallingBlock{
 		Entity:    NewEntity(),
@@ -34,6 +36,7 @@ func NewFallingBlock(blockID, blockMeta int) *FallingBlock {
 
 	return fb
 }
+
 type FallingBlockTickResult struct {
 	HasUpdate    bool
 	Landed       bool
@@ -47,6 +50,7 @@ type FallingBlockTickResult struct {
 	IsAnvil      bool
 	AnvilDamage  float64
 }
+
 func (fb *FallingBlock) TickFallingBlock(landingBlockID int, landingBlockSolid bool, landingBlockLiquid bool) FallingBlockTickResult {
 	result := FallingBlockTickResult{}
 

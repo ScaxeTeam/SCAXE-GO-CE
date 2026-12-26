@@ -35,7 +35,13 @@ func (p *TextPacket) Name() string {
 
 func (p *TextPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	logger.DebugPacket("TextPacket.Encode", "type", p.TextType, "source", p.SourceName, "message", p.Message)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("TextPacket.Encode",
+			"type", p.TextType,
+			"sourceBytes", len(p.SourceName),
+			"messageBytes", len(p.Message),
+			"params", len(p.Parameters))
+	}
 
 	stream.WriteByte(p.TextType)
 

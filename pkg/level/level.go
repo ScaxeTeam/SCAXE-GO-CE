@@ -2,6 +2,7 @@ package level
 
 import (
 	"math"
+	"runtime/debug"
 	"sync"
 
 	"github.com/scaxe/scaxe-go/pkg/block"
@@ -228,6 +229,11 @@ func (l *Level) AsyncLoadChunk(x, z int32, callback func(*world.Chunk)) {
 	}
 
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Error("Panic in AsyncLoadChunk", "x", x, "z", z, "panic", r, "stack", string(debug.Stack()))
+			}
+		}()
 		var chunk *world.Chunk
 		var err error
 

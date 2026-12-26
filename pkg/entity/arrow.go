@@ -3,11 +3,14 @@ package entity
 import (
 	"math"
 )
+
 const ArrowNetworkID = 80
+
 type Arrow struct {
 	*Projectile
 	PunchKnockback float64
 }
+
 func NewArrow(shooterID int64, critical bool) *Arrow {
 	a := &Arrow{
 		Projectile:     NewProjectile(shooterID),
@@ -24,6 +27,7 @@ func NewArrow(shooterID int64, critical bool) *Arrow {
 
 	return a
 }
+
 type ArrowTickResult struct {
 	ProjectileTickResult
 	ShowCriticalParticle bool
@@ -31,6 +35,7 @@ type ArrowTickResult struct {
 	ParticleY            float64
 	ParticleZ            float64
 }
+
 func (a *Arrow) TickArrow(nearbyEntities []IEntity, isCollided bool) ArrowTickResult {
 	base := a.Projectile.TickProjectile(nearbyEntities, isCollided)
 
@@ -48,6 +53,7 @@ func (a *Arrow) TickArrow(nearbyEntities []IEntity, isCollided bool) ArrowTickRe
 
 	return result
 }
+
 type ArrowHitResult struct {
 	Damage       float64
 	KnockbackX   float64
@@ -57,6 +63,7 @@ type ArrowHitResult struct {
 	TransferFire bool
 	FireDuration int
 }
+
 func (a *Arrow) CalcArrowHit() ArrowHitResult {
 	result := ArrowHitResult{
 		Damage: a.Projectile.CalcHitDamage(),

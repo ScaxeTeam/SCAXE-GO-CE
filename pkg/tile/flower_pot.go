@@ -4,6 +4,7 @@ import (
 	"github.com/scaxe/scaxe-go/pkg/nbt"
 	"github.com/scaxe/scaxe-go/pkg/world"
 )
+
 var flowerPotAllowed = map[int16]bool{
 	31: true,
 	6:  true,
@@ -14,11 +15,13 @@ var flowerPotAllowed = map[int16]bool{
 	40: true,
 	81: true,
 }
+
 type FlowerPot struct {
 	SpawnableBase
 	PlantID   int16
 	PlantData int32
 }
+
 func NewFlowerPot(chunk *world.Chunk, nbtData *nbt.CompoundTag) Tile {
 	fp := &FlowerPot{}
 	InitSpawnableBase(&fp.SpawnableBase, TypeFlowerPot, chunk, nbtData)

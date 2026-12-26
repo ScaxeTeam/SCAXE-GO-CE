@@ -1,7 +1,10 @@
 package scheduler
 
 import (
+	"runtime/debug"
 	"sync"
+
+	"github.com/scaxe/scaxe-go/pkg/logger"
 )
 
 type AsyncTask interface {
@@ -97,7 +100,15 @@ func (p *AsyncPool) startWorkers() {
 					continue
 				}
 
-				wrapper.task.OnRun()
+				func() {
+					defer func() {
+						if r := recover(); r != nil {
+							logger.Error("Panic in async task", "panic", r)
+							logger.ProxyEvent("!!! Async task panic", "panic", r, "stack", string(debug.Stack()))
+						}
+					}()
+					wrapper.task.OnRun()
+				}()
 				if wrapper.base != nil {
 					wrapper.base.finished = true
 				}

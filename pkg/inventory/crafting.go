@@ -3,6 +3,7 @@ package inventory
 import (
 	"github.com/scaxe/scaxe-go/pkg/item"
 )
+
 type ItemDropper interface {
 	DropItem(it item.Item)
 }
@@ -10,6 +11,7 @@ type TemporaryInventory struct {
 	*ContainerInventory
 	resultSlotIndex int
 }
+
 func NewTemporaryInventory(holder InventoryHolder, invType *InventoryType, resultSlotIndex int) *TemporaryInventory {
 	return &TemporaryInventory{
 		ContainerInventory: NewContainerInventory(holder, invType, 0, ""),
@@ -31,9 +33,11 @@ func (t *TemporaryInventory) OnClose(who Viewer) {
 	t.Clear(false)
 	t.ContainerInventory.OnClose(who)
 }
+
 type CraftingInventory struct {
 	*TemporaryInventory
 }
+
 func NewCraftingInventory(holder InventoryHolder) *CraftingInventory {
 	invType := GetInventoryType(TypeCrafting)
 	return &CraftingInventory{
@@ -46,10 +50,12 @@ func NewWorkbenchInventory(holder InventoryHolder) *CraftingInventory {
 		TemporaryInventory: NewTemporaryInventory(holder, invType, 0),
 	}
 }
+
 type FakeBlockMenu struct {
 	inv     Inventory
 	x, y, z int
 }
+
 func NewFakeBlockMenu(inv Inventory, x, y, z int) *FakeBlockMenu {
 	return &FakeBlockMenu{inv: inv, x: x, y: y, z: z}
 }

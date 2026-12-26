@@ -168,10 +168,12 @@ func applyUnbreaking(enchantUnbreaking int) bool {
 	}
 	return rand.Intn(enchantUnbreaking+1) != 0
 }
+
 type UseOnResult struct {
 	DamageIncrease int
 	IsBroken       bool
 }
+
 func UseOnBreakBlock(toolID int, currentDamage int, blockHardness float64, blockToolType int, nbtData *nbt.CompoundTag, enchantUnbreaking int) UseOnResult {
 	if IsUnbreakable(nbtData) {
 		return UseOnResult{DamageIncrease: 0, IsBroken: false}

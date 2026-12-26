@@ -1,6 +1,9 @@
 package protocol
 
 import (
+	"encoding/binary"
+	"fmt"
+
 	"github.com/scaxe/scaxe-go/pkg/item"
 )
 
@@ -12,6 +15,10 @@ type UseItemPacket struct {
 	PosX, PosY, PosZ float32
 	Slot             int32
 	Item             item.Item
+}
+
+func init() {
+	RegisterPacket(IDUseItem, func() DataPacket { return NewUseItemPacket() })
 }
 
 func NewUseItemPacket() *UseItemPacket {
@@ -74,55 +81,31 @@ func (p *UseItemPacket) Decode(stream *BinaryStream) error {
 		return err
 	}
 
-	_, err = stream.ReadShort()
+	remaining, err := stream.ReadRemaining()
 	if err != nil {
 		return err
 	}
-	slot, err := stream.ReadShort()
-	if err != nil {
-		return err
+	p.Slot = -1
+	itemPayload := remaining
+	if len(remaining) >= 6 {
+		slot := int32(binary.BigEndian.Uint32(remaining[:4]))
+		if slot >= -1 && slot <= 44 {
+			p.Slot = slot
+			itemPayload = remaining[4:]
+		}
 	}
-	p.Slot = int32(slot)
 
-	p.Item, err = readSlot(stream)
+	itemStream := NewBinaryStreamFromBytes(itemPayload)
+	p.Item, err = readSlot(itemStream)
 	if err != nil {
 		return err
 	}
-
+	if !itemStream.Feof() {
+		return fmt.Errorf("UseItem slot has %d trailing bytes", itemStream.Len())
+	}
 	return nil
 }
 
 func readSlot(stream *BinaryStream) (item.Item, error) {
-	id, err := stream.ReadShort()
-	if err != nil {
-		return item.Item{}, err
-	}
-	if id <= 0 {
-		return item.Item{ID: 0}, nil
-	}
-
-	cnt, err := stream.ReadByte()
-	if err != nil {
-		return item.Item{}, err
-	}
-
-	damage, err := stream.ReadShort()
-	if err != nil {
-		return item.Item{}, err
-	}
-
-	nbtLen, err := stream.ReadLShort()
-	if err != nil {
-		return item.Item{}, err
-	}
-
-	if nbtLen > 0 {
-		_, err = stream.ReadBytes(int(nbtLen))
-		if err != nil {
-			return item.Item{}, err
-		}
-
-	}
-
-	return item.NewItem(int(id), int(damage), int(cnt)), nil
+	return stream.ReadSlot()
 }

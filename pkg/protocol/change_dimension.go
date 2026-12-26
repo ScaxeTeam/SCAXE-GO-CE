@@ -27,10 +27,7 @@ func (p *ChangeDimensionPacket) Name() string {
 
 func (p *ChangeDimensionPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	stream.WriteInt(int32(p.Dimension))
-	stream.WriteFloat(p.X)
-	stream.WriteFloat(p.Y)
-	stream.WriteFloat(p.Z)
+	stream.WriteByte(p.Dimension)
 	if p.Unknown {
 		stream.WriteByte(1)
 	} else {
@@ -40,25 +37,12 @@ func (p *ChangeDimensionPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *ChangeDimensionPacket) Decode(stream *BinaryStream) error {
-	DecodeHeader(stream, p.ID())
 	var err error
-	dim, err := stream.ReadInt()
+	dim, err := stream.ReadByte()
 	if err != nil {
 		return err
 	}
 	p.Dimension = byte(dim)
-	p.X, err = stream.ReadFloat()
-	if err != nil {
-		return err
-	}
-	p.Y, err = stream.ReadFloat()
-	if err != nil {
-		return err
-	}
-	p.Z, err = stream.ReadFloat()
-	if err != nil {
-		return err
-	}
 	unknown, err := stream.ReadByte()
 	if err != nil {
 		return err

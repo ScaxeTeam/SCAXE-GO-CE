@@ -1,7 +1,7 @@
 package protocol
 
 const (
-	LinkTypeRemove    byte = 0
+	LinkTypeRemove    byte = 3
 	LinkTypeRider     byte = 1
 	LinkTypePassenger byte = 2
 )
@@ -32,7 +32,6 @@ func (p *SetEntityLinkPacket) Encode(stream *BinaryStream) error {
 }
 
 func (p *SetEntityLinkPacket) Decode(stream *BinaryStream) error {
-	DecodeHeader(stream, p.ID())
 	var err error
 	p.From, err = stream.ReadLong()
 	if err != nil {

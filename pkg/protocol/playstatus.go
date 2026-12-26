@@ -30,7 +30,9 @@ func (p *PlayStatusPacket) Name() string {
 
 func (p *PlayStatusPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	logger.DebugPacket("PlayStatusPacket.Encode", "status", p.Status)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("PlayStatusPacket.Encode", "status", p.Status)
+	}
 	stream.WriteInt(p.Status)
 	return nil
 }
@@ -42,7 +44,9 @@ func (p *PlayStatusPacket) Decode(stream *BinaryStream) error {
 		logger.Error("PlayStatusPacket.Decode", "error", err)
 		return err
 	}
-	logger.DebugPacket("PlayStatusPacket.Decode", "status", p.Status)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("PlayStatusPacket.Decode", "status", p.Status)
+	}
 	return nil
 }
 

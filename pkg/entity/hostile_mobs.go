@@ -7,17 +7,20 @@ import (
 )
 
 const ZombieNetworkID = 32
+
 func NewZombie() *Monster {
 	m := NewMonster(ZombieNetworkID, "Zombie", 20, 0.6, 1.8, 4)
 	m.DropExpMin = 5
 	m.DropExpMax = 5
 	return m
 }
+
 type ZombieDropItem struct {
 	ItemID int
 	Meta   int
 	Count  int
 }
+
 func ZombieDrops() []ZombieDropItem {
 	const (
 		RottenFlesh = 367
@@ -44,6 +47,7 @@ func ZombieDrops() []ZombieDropItem {
 }
 
 const SkeletonNetworkID = 34
+
 func NewSkeleton() *Monster {
 	m := NewMonster(SkeletonNetworkID, "Skeleton", 20, 0.6, 1.8, 4)
 	m.DropExpMin = 5
@@ -67,12 +71,14 @@ func SkeletonDrops() []ZombieDropItem {
 }
 
 const CreeperNetworkID = 33
+
 type Creeper struct {
 	*Monster
-	Powered bool
+	Powered        bool
 	SwellDirection int
-	SwellCounter int
+	SwellCounter   int
 }
+
 func NewCreeper() *Creeper {
 	m := NewMonster(CreeperNetworkID, "Creeper", 20, 0.6, 1.8, 0)
 	m.DropExpMin = 5
@@ -98,10 +104,12 @@ func (c *Creeper) SetSwelled(swelled bool) {
 func (c *Creeper) IsSwelled() bool {
 	return c.SwellDirection == 1
 }
+
 type CreeperTickResult struct {
 	HasUpdate     bool
 	ShouldExplode bool
 }
+
 func (c *Creeper) TickCreeper() CreeperTickResult {
 	result := CreeperTickResult{}
 
@@ -150,6 +158,7 @@ func CreeperDrops() []ZombieDropItem {
 }
 
 const SpiderNetworkID = 35
+
 func NewSpider() *Monster {
 	m := NewMonster(SpiderNetworkID, "Spider", 16, 1.4, 0.9, 3)
 	m.DropExpMin = 5

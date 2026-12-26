@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/rand"
 	"net"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -21,6 +22,8 @@ const (
 	IDOpenConnectionRequest2  byte = 0x07
 	IDOpenConnectionReply2    byte = 0x08
 
+	IDConnectedPing             byte = 0x00
+	IDConnectedPong             byte = 0x03
 	IDConnectionRequest         byte = 0x09
 	IDConnectionRequestAccepted byte = 0x10
 	IDNewIncomingConnection     byte = 0x13
@@ -47,6 +50,7 @@ type Server struct {
 	address  string
 	serverID int64
 	pongData []byte
+	sendMu   sync.Mutex
 
 	sessions   map[string]*Session
 	sessionsMu sync.RWMutex
@@ -54,13 +58,19 @@ type Server struct {
 	OnConnect    func(*Session)
 	OnDisconnect func(*Session)
 	OnPacket     func(*Session, []byte)
+	// OnPacketGroupEnd 在一个 Custom 数据包处理后调用；唯一例外是实包已经
+	// 证明会穿插库存 target/source 的合法 ConnectedPing-only 控制组。
+	// 其他控制包、未完成分片和畸形/未知封装仍会调用，以保持原有严格收口。
+	OnPacketGroupEnd func(*Session)
 
 	running bool
 	stopCh  chan struct{}
 }
 
 func NewServer(address string) *Server {
-	logger.DebugRaknet("raknet.NewServer", "address", address)
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.NewServer", "address", address)
+	}
 	return &Server{
 		address:  address,
 		serverID: rand.Int63(),
@@ -75,19 +85,23 @@ func (s *Server) ServerID() int64 {
 
 func (s *Server) SetPongData(data []byte) {
 	s.pongData = data
-	logger.DebugRaknet("raknet.SetPongData", "size", len(data))
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.SetPongData", "size", len(data))
+	}
 }
 
 func (s *Server) Start() error {
-	logger.DebugRaknet("raknet.Server.Start", "address", s.address)
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.Server.Start", "address", s.address)
+	}
 
-	addr, err := net.ResolveUDPAddr("udp", s.address)
+	addr, err := net.ResolveUDPAddr("udp4", s.address)
 	if err != nil {
 		logger.Error("raknet.Server.Start", "error", "failed to resolve address", "err", err)
 		return err
 	}
 
-	s.conn, err = net.ListenUDP("udp", addr)
+	s.conn, err = net.ListenUDP("udp4", addr)
 	if err != nil {
 		logger.Error("raknet.Server.Start", "error", "failed to listen", "err", err)
 		return err
@@ -97,12 +111,14 @@ func (s *Server) Start() error {
 
 	go s.readLoop()
 
-	logger.Info("raknet.Server.Start", "status", "listening", "address", s.address)
+	logger.Info("raknet.Server.Start", "status", "listening", "address", s.conn.LocalAddr().String())
 	return nil
 }
 
 func (s *Server) Stop() {
-	logger.DebugRaknet("raknet.Server.Stop", "action", "stopping")
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.Server.Stop", "action", "stopping")
+	}
 	s.running = false
 	close(s.stopCh)
 	if s.conn != nil {
@@ -112,6 +128,12 @@ func (s *Server) Stop() {
 }
 
 func (s *Server) readLoop() {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Error("Panic in raknet read loop", "panic", r)
+			logger.ProxyEvent("!!! RakNet read loop panic", "panic", r, "stack", string(debug.Stack()))
+		}
+	}()
 	buf := make([]byte, 2048)
 
 	for s.running {
@@ -135,8 +157,23 @@ func (s *Server) readLoop() {
 		data := make([]byte, n)
 		copy(data, buf[:n])
 
-		s.handlePacket(addr, data)
+		s.handlePacketSafely(addr, data)
 	}
+}
+
+func (s *Server) handlePacketSafely(addr *net.UDPAddr, data []byte) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Error("Panic while handling RakNet packet", "address", addr.String(), "panic", r)
+			logger.ProxyEvent("!!! RakNet packet panic",
+				"address", addr.String(),
+				"packetID", fmt.Sprintf("0x%02x", data[0]),
+				"bytes", len(data),
+				"panic", r,
+				"stack", string(debug.Stack()))
+		}
+	}()
+	s.handlePacket(addr, data)
 }
 
 func (s *Server) handlePacket(addr *net.UDPAddr, data []byte) {
@@ -147,7 +184,9 @@ func (s *Server) handlePacket(addr *net.UDPAddr, data []byte) {
 	packetID := data[0]
 	addrStr := addr.String()
 
-	logger.DebugRaknet("raknet.handlePacket", "from", addrStr, "packetID", fmt.Sprintf("0x%02x", packetID), "size", len(data))
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handlePacket", "from", addrStr, "packetID", packetID, "size", len(data))
+	}
 
 	switch packetID {
 	case IDUnconnectedPing, IDUnconnectedPingOpenConn:
@@ -198,7 +237,7 @@ func (s *Server) handlePacket(addr *net.UDPAddr, data []byte) {
 	}
 
 	if packetID == IDDisconnectNotification {
-		s.removeSession(addrStr)
+		s.removeSession(session)
 		return
 	}
 
@@ -215,7 +254,9 @@ func (s *Server) handleUnconnectedPing(addr *net.UDPAddr, data []byte) {
 	}
 
 	pingTime := binary.BigEndian.Uint64(data[1:9])
-	logger.DebugRaknet("raknet.handleUnconnectedPing", "from", addr.String(), "pingTime", pingTime)
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleUnconnectedPing", "from", addr.String(), "pingTime", pingTime)
+	}
 
 	buf := new(bytes.Buffer)
 	buf.WriteByte(IDUnconnectedPong)
@@ -226,8 +267,12 @@ func (s *Server) handleUnconnectedPing(addr *net.UDPAddr, data []byte) {
 	binary.Write(buf, binary.BigEndian, uint16(len(s.pongData)))
 	buf.Write(s.pongData)
 
-	s.conn.WriteToUDP(buf.Bytes(), addr)
-	logger.DebugRaknet("raknet.handleUnconnectedPing", "sent", "pong", "size", buf.Len())
+	if err := s.SendTo(addr, buf.Bytes()); err != nil {
+		logger.Warn("raknet.handleUnconnectedPing", "warning", "failed to send pong", "addr", addr.String(), "err", err)
+	}
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleUnconnectedPing", "sent", "pong", "size", buf.Len())
+	}
 }
 
 func (s *Server) handleOpenConnectionRequest1(addr *net.UDPAddr, data []byte) {
@@ -241,7 +286,9 @@ func (s *Server) handleOpenConnectionRequest1(addr *net.UDPAddr, data []byte) {
 	}
 
 	protocolVersion := data[17]
-	logger.DebugRaknet("raknet.handleOpenConnectionRequest1", "from", addr.String(), "protocolVersion", protocolVersion)
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleOpenConnectionRequest1", "from", addr.String(), "protocolVersion", protocolVersion)
+	}
 
 	supported := false
 	for _, p := range SupportedProtocols {
@@ -259,11 +306,13 @@ func (s *Server) handleOpenConnectionRequest1(addr *net.UDPAddr, data []byte) {
 		buf.WriteByte(SupportedProtocols[0])
 		buf.Write(RakNetMagic)
 		binary.Write(buf, binary.BigEndian, s.serverID)
-		s.conn.WriteToUDP(buf.Bytes(), addr)
+		if err := s.SendTo(addr, buf.Bytes()); err != nil {
+			logger.Warn("raknet.handleOpenConnectionRequest1", "warning", "failed to send incompatible protocol", "addr", addr.String(), "err", err)
+		}
 		return
 	}
 
-	mtuSize := len(data) + 28
+	mtuSize := len(data)
 
 	buf := new(bytes.Buffer)
 	buf.WriteByte(IDOpenConnectionReply1)
@@ -272,8 +321,12 @@ func (s *Server) handleOpenConnectionRequest1(addr *net.UDPAddr, data []byte) {
 	buf.WriteByte(0)
 	binary.Write(buf, binary.BigEndian, uint16(mtuSize))
 
-	s.conn.WriteToUDP(buf.Bytes(), addr)
-	logger.DebugRaknet("raknet.handleOpenConnectionRequest1", "sent", "reply1", "mtu", mtuSize)
+	if err := s.SendTo(addr, buf.Bytes()); err != nil {
+		logger.Warn("raknet.handleOpenConnectionRequest1", "warning", "failed to send reply1", "addr", addr.String(), "err", err)
+	}
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleOpenConnectionRequest1", "sent", "reply1", "mtu", mtuSize)
+	}
 }
 
 func (s *Server) handleOpenConnectionRequest2(addr *net.UDPAddr, data []byte) {
@@ -283,7 +336,9 @@ func (s *Server) handleOpenConnectionRequest2(addr *net.UDPAddr, data []byte) {
 		return
 	}
 
-	logger.DebugRaknet("raknet.handleOpenConnectionRequest2", "rawDataSize", len(data))
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleOpenConnectionRequest2", "rawDataSize", len(data))
+	}
 
 	if !bytes.Equal(data[1:17], RakNetMagic) {
 		logger.Warn("raknet.handleOpenConnectionRequest2", "warning", "invalid magic")
@@ -320,13 +375,12 @@ func (s *Server) handleOpenConnectionRequest2(addr *net.UDPAddr, data []byte) {
 	}
 	clientGuid := binary.BigEndian.Uint64(data[offset : offset+8])
 
-	logger.DebugRaknet("raknet.handleOpenConnectionRequest2", "from", addr.String(), "mtu", mtu, "clientGuid", clientGuid)
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.handleOpenConnectionRequest2", "from", addr.String(), "mtu", mtu, "clientGuid", clientGuid)
+	}
 
-	session := NewSession(s, addr, mtu, clientGuid)
-
-	s.sessionsMu.Lock()
-	s.sessions[addr.String()] = session
-	s.sessionsMu.Unlock()
+	session, reused := s.sessionForOpenConnectionRequest2(addr, mtu, clientGuid)
+	replyMTU := session.mtu
 
 	buf := new(bytes.Buffer)
 	buf.WriteByte(IDOpenConnectionReply2)
@@ -335,28 +389,108 @@ func (s *Server) handleOpenConnectionRequest2(addr *net.UDPAddr, data []byte) {
 
 	writeAddress(buf, addr)
 
-	binary.Write(buf, binary.BigEndian, mtu)
+	binary.Write(buf, binary.BigEndian, replyMTU)
 	buf.WriteByte(0)
 
-	s.conn.WriteToUDP(buf.Bytes(), addr)
-	logger.Info("raknet.handleOpenConnectionRequest2", "sent", "reply2", "session", addr.String(), "mtu", mtu)
+	if err := s.SendTo(addr, buf.Bytes()); err != nil {
+		logger.Warn("raknet.handleOpenConnectionRequest2", "warning", "failed to send reply2", "addr", addr.String(), "err", err)
+	}
+	logger.Info("raknet.handleOpenConnectionRequest2", "sent", "reply2", "session", addr.String(), "mtu", replyMTU, "reused", reused)
 }
 
-func (s *Server) removeSession(addrStr string) {
+func (s *Server) sessionForOpenConnectionRequest2(addr *net.UDPAddr, mtu uint16, clientGuid uint64) (*Session, bool) {
+	addrStr := addr.String()
+
 	s.sessionsMu.Lock()
-	session, exists := s.sessions[addrStr]
-	if exists {
-		delete(s.sessions, addrStr)
+	previous := s.sessions[addrStr]
+	if previous != nil {
+		previous.mu.Lock()
+		// 只复用尚未完成 NIC 的握手重传。已 connected 的同 GUID Request2
+		// 代表新的连接尝试，必须替换旧 session，否则新客户端的 NIC 会被
+		// 幂等检查当成重复包，永远无法重新建立 Player。
+		reusable := previous.clientID == clientGuid && !previous.closed && !previous.connected
+		previous.mu.Unlock()
+		if reusable {
+			s.sessionsMu.Unlock()
+			return previous, true
+		}
 	}
+
+	if previous != nil {
+		// 先跨过旧 Session 的 outbound 栅栏，再发布新 identity。这样新 map
+		// 出现后，旧 ordered game packet 已经全部结束，不会污染复用地址。
+		previous.invalidate()
+	}
+	session := NewSession(s, addr, mtu, clientGuid)
+	s.sessions[addrStr] = session
 	s.sessionsMu.Unlock()
 
-	if exists && s.OnDisconnect != nil {
-		s.OnDisconnect(session)
+	if previous != nil && s.OnDisconnect != nil {
+		// 会话替换后显式通知旧 owner；回调可安全关闭旧会话，不会删除新会话。
+		s.OnDisconnect(previous)
 	}
-	logger.DebugRaknet("raknet.removeSession", "address", addrStr)
+	return session, false
+}
+
+func (s *Server) connectSession(expected *Session) bool {
+	if expected == nil || expected.addr == nil {
+		return false
+	}
+
+	addrStr := expected.addr.String()
+	s.sessionsMu.RLock()
+	if s.sessions[addrStr] != expected {
+		s.sessionsMu.RUnlock()
+		return false
+	}
+
+	expected.mu.Lock()
+	if expected.connected || expected.closed {
+		expected.mu.Unlock()
+		s.sessionsMu.RUnlock()
+		return false
+	}
+	expected.connected = true
+	expected.mu.Unlock()
+	s.sessionsMu.RUnlock()
+	return true
+}
+
+func (s *Server) removeSession(expected *Session) bool {
+	if expected == nil || expected.addr == nil {
+		return false
+	}
+
+	addrStr := expected.addr.String()
+	s.sessionsMu.Lock()
+	if s.sessions[addrStr] != expected {
+		s.sessionsMu.Unlock()
+		if logger.IsDebugRaknetEnabled() {
+			logger.DebugRaknet("raknet.removeSession", "address", addrStr, "removed", false, "reason", "stale session")
+		}
+		return false
+	}
+	// 在 map identity 消失前先跨过旧 Session 的 outbound 栅栏。否则同地址
+	// 新会话可在旧的大型分片仍发送时被发布，剩余 datagram 会污染新连接。
+	expected.invalidate()
+	delete(s.sessions, addrStr)
+	s.sessionsMu.Unlock()
+
+	if s.OnDisconnect != nil {
+		s.OnDisconnect(expected)
+	}
+	if logger.IsDebugRaknetEnabled() {
+		logger.DebugRaknet("raknet.removeSession", "address", addrStr, "removed", true)
+	}
+	return true
 }
 
 func (s *Server) SendTo(addr *net.UDPAddr, data []byte) error {
+	if s == nil || s.conn == nil || addr == nil {
+		return nil
+	}
+	s.sendMu.Lock()
+	defer s.sendMu.Unlock()
 	_, err := s.conn.WriteToUDP(data, addr)
 	return err
 }

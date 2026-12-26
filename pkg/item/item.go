@@ -13,6 +13,7 @@ type Item struct {
 	Count   int
 	Name    string
 	NBTData *nbt.CompoundTag
+	RawNBT  []byte
 }
 
 func NewItem(id, meta, count int) Item {
@@ -114,20 +115,27 @@ func (i Item) GetMiningEfficiency() float64 {
 }
 
 func (i Item) HasNBT() bool {
-	return i.NBTData != nil && i.NBTData.Count() > 0
+	return len(i.RawNBT) > 0 || i.NBTData != nil
 }
 
 func (i Item) GetCompoundTagBytes() []byte {
-	if i.NBTData == nil || i.NBTData.Count() == 0 {
+	if len(i.RawNBT) > 0 {
+		out := make([]byte, len(i.RawNBT))
+		copy(out, i.RawNBT)
+		return out
+	}
+	if i.NBTData == nil {
 		return nil
 	}
 
 	buf := new(bytes.Buffer)
-	w := nbt.NewWriter(buf, nbt.LittleEndian)
-
-	if err := i.NBTData.Write(w); err != nil {
+	root := nbt.New(nbt.LittleEndian)
+	root.SetData(i.NBTData)
+	data, err := root.Write()
+	if err != nil {
 		return nil
 	}
+	buf.Write(data)
 	return buf.Bytes()
 }
 
@@ -139,15 +147,22 @@ func (i *Item) GetNBT() *nbt.CompoundTag {
 }
 
 func (i *Item) SetNBT(tag *nbt.CompoundTag) {
-	i.NBTData = tag
+	if tag == nil {
+		i.ClearNBT()
+		return
+	}
+	i.NBTData = tag.Clone().(*nbt.CompoundTag)
+	i.NBTData.SetName("")
+	i.RawNBT = nil
 }
 
 func (i *Item) ClearNBT() {
 	i.NBTData = nil
+	i.RawNBT = nil
 }
 
 func (i Item) HasCustomName() bool {
-	if !i.HasNBT() {
+	if i.NBTData == nil {
 		return false
 	}
 	display := i.NBTData.GetCompound("display")
@@ -158,7 +173,7 @@ func (i Item) HasCustomName() bool {
 }
 
 func (i Item) GetCustomName() string {
-	if !i.HasNBT() {
+	if i.NBTData == nil {
 		return ""
 	}
 	display := i.NBTData.GetCompound("display")
@@ -183,7 +198,7 @@ func (i *Item) SetCustomName(name string) {
 }
 
 func (i *Item) ClearCustomName() {
-	if !i.HasNBT() {
+	if i.NBTData == nil {
 		return
 	}
 	display := i.NBTData.GetCompound("display")
@@ -196,7 +211,7 @@ func (i *Item) ClearCustomName() {
 }
 
 func (i Item) GetLore() []string {
-	if !i.HasNBT() {
+	if i.NBTData == nil {
 		return nil
 	}
 	display := i.NBTData.GetCompound("display")
@@ -237,6 +252,10 @@ func (i Item) Clone() Item {
 		Count: i.Count,
 		Name:  i.Name,
 	}
+	if len(i.RawNBT) > 0 {
+		clone.RawNBT = make([]byte, len(i.RawNBT))
+		copy(clone.RawNBT, i.RawNBT)
+	}
 	if i.NBTData != nil {
 		clone.NBTData = i.NBTData.Clone().(*nbt.CompoundTag)
 	}
@@ -251,16 +270,20 @@ func (i Item) Equals(other Item, checkMeta, checkNBT bool) bool {
 		return false
 	}
 	if checkNBT {
-
+		if i.NBTData != nil || other.NBTData != nil {
+			if i.NBTData == nil || other.NBTData == nil {
+				return false
+			}
+			return nbt.Equal(i.NBTData, other.NBTData)
+		}
+		if len(i.RawNBT) != 0 || len(other.RawNBT) != 0 {
+			if len(i.RawNBT) == 0 || len(other.RawNBT) == 0 {
+				return false
+			}
+			return bytes.Equal(i.RawNBT, other.RawNBT)
+		}
 		if i.HasNBT() != other.HasNBT() {
 			return false
-		}
-
-		if i.HasNBT() {
-
-			myBytes := i.GetCompoundTagBytes()
-			otherBytes := other.GetCompoundTagBytes()
-			return bytes.Equal(myBytes, otherBytes)
 		}
 	}
 	return true
@@ -287,7 +310,7 @@ func (i Item) NBTSerialize(slot int) *nbt.CompoundTag {
 		tag.Set(nbt.NewByteTag("Slot", int8(slot)))
 	}
 
-	if i.HasNBT() {
+	if i.NBTData != nil {
 		itemTag := i.NBTData.Clone().(*nbt.CompoundTag)
 		itemTag.SetName("tag")
 		tag.Set(itemTag)
@@ -304,7 +327,8 @@ func NBTDeserialize(tag *nbt.CompoundTag) Item {
 	item := NewItem(id, meta, count)
 
 	if itemTag := tag.GetCompound("tag"); itemTag != nil {
-		item.NBTData = itemTag
+		item.NBTData = itemTag.Clone().(*nbt.CompoundTag)
+		item.NBTData.SetName("")
 	}
 
 	return item

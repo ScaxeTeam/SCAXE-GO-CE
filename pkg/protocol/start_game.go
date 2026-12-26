@@ -14,7 +14,7 @@ type StartGamePacket struct {
 	X         float32
 	Y         float32
 	Z         float32
-	LevelID string
+	LevelID   string
 }
 
 func NewStartGamePacket() *StartGamePacket {
@@ -38,7 +38,6 @@ func (p *StartGamePacket) Encode(stream *BinaryStream) error {
 	stream.WriteInt(p.Generator)
 	stream.WriteInt(p.Gamemode)
 	stream.WriteLong(p.EntityID)
-	stream.WriteUnsignedVarLong(uint64(p.RuntimeID))
 	stream.WriteInt(p.SpawnX)
 	stream.WriteInt(p.SpawnY)
 	stream.WriteInt(p.SpawnZ)

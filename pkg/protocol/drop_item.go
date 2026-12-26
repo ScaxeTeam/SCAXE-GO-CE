@@ -21,8 +21,9 @@ func (p *DropItemPacket) Name() string {
 }
 
 func (p *DropItemPacket) Encode(stream *BinaryStream) error {
-
-	return nil
+	EncodeHeader(stream, p.ID())
+	stream.WriteByte(p.Type)
+	return stream.WriteSlot(p.Item)
 }
 
 func (p *DropItemPacket) Decode(stream *BinaryStream) error {

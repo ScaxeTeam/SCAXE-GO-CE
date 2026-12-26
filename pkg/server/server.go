@@ -1182,9 +1182,14 @@ func (s *Server) dropItemWithMotion(x, y, z float32, it item.Item, mx, my, mz fl
 	pk.Item = it
 	s.BroadcastPacket(pk)
 
+	metaBytes, err := itemEnt.Metadata.Encode()
+	if err != nil {
+		logger.Error("Failed to encode item entity metadata", "entityID", itemEnt.GetID(), "error", err)
+		return
+	}
 	dataPk := protocol.NewSetEntityDataPacket()
 	dataPk.EntityID = itemEnt.GetID()
-	dataPk.Metadata = itemEnt.Metadata.Encode()
+	dataPk.Metadata = metaBytes
 	s.BroadcastPacket(dataPk)
 }
 

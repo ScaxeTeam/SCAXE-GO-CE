@@ -13,7 +13,6 @@ type AddItemEntityPacket struct {
 	SpeedY   float32
 	SpeedZ   float32
 	Metadata []byte
-
 }
 
 func NewAddItemEntityPacket() *AddItemEntityPacket {
@@ -34,7 +33,9 @@ func (p *AddItemEntityPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
 	stream.WriteEntityID(p.EntityID)
 
-	stream.WriteSlot(p.Item)
+	if err := stream.WriteSlot(p.Item); err != nil {
+		return err
+	}
 	stream.WriteFloat(p.X)
 	stream.WriteFloat(p.Y)
 	stream.WriteFloat(p.Z)

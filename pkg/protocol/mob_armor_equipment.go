@@ -1,6 +1,9 @@
 package protocol
 
-import "github.com/scaxe/scaxe-go/pkg/logger"
+import (
+	"github.com/scaxe/scaxe-go/pkg/item"
+	"github.com/scaxe/scaxe-go/pkg/logger"
+)
 
 func init() {
 	RegisterPacket(IDMobArmorEquipment, func() DataPacket { return NewMobArmorEquipmentPacket() })
@@ -10,6 +13,7 @@ type ArmorItem struct {
 	ID    int16
 	Count int8
 	Meta  uint16
+	Stack *item.Item
 }
 
 type MobArmorEquipmentPacket struct {
@@ -32,41 +36,39 @@ func (p *MobArmorEquipmentPacket) Name() string {
 	return "MobArmorEquipmentPacket"
 }
 
-func writeSlotItem(stream *BinaryStream, item ArmorItem) {
-	if item.ID <= 0 {
-		stream.WriteBEShort(0)
-		return
+func writeSlotItem(stream *BinaryStream, armor ArmorItem) error {
+	stack := item.Air()
+	if armor.Stack != nil {
+		stack = armor.Stack.Clone()
+	} else if armor.ID > 0 {
+		stack = item.NewItem(int(armor.ID), int(armor.Meta), int(armor.Count))
 	}
-	stream.WriteBEShort(item.ID)
-	stream.WriteByte(uint8(item.Count))
-	stream.WriteBEUShort(item.Meta)
-	stream.WriteLEShort(0)
+	return stream.WriteSlot(stack)
 }
 
-func readSlotItem(stream *BinaryStream) ArmorItem {
-	item := ArmorItem{}
-	id, err := stream.ReadBEShort()
+func readSlotItem(stream *BinaryStream) (ArmorItem, error) {
+	stack, err := stream.ReadSlot()
 	if err != nil {
-		return item
+		return ArmorItem{}, err
 	}
-	item.ID = id
-	if item.ID > 0 {
-		count, _ := stream.ReadByte()
-		item.Count = int8(count)
-		item.Meta, _ = stream.ReadBEUShort()
-		nbtLen, _ := stream.ReadLEShort()
-		if nbtLen > 0 {
-			stream.Skip(int(nbtLen))
-		}
+	armor := ArmorItem{}
+	if !stack.IsAir() {
+		armor.ID = int16(stack.ID)
+		armor.Count = int8(stack.Count)
+		armor.Meta = uint16(stack.Meta)
+		stackCopy := stack.Clone()
+		armor.Stack = &stackCopy
 	}
-	return item
+	return armor, nil
 }
 
 func (p *MobArmorEquipmentPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
 	stream.WriteBELong(p.EntityID)
 	for i := 0; i < 4; i++ {
-		writeSlotItem(stream, p.Slots[i])
+		if err := writeSlotItem(stream, p.Slots[i]); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -75,11 +77,16 @@ func (p *MobArmorEquipmentPacket) Decode(stream *BinaryStream) error {
 	var err error
 	p.EntityID, err = stream.ReadBELong()
 	if err != nil {
-		logger.DebugPacket("MobArmorEquipment: failed to read EntityID", "error", err)
-		return nil
+		if logger.IsDebugPacketEnabled() {
+			logger.DebugPacket("MobArmorEquipment: failed to read EntityID", "error", err)
+		}
+		return err
 	}
 	for i := 0; i < 4; i++ {
-		p.Slots[i] = readSlotItem(stream)
+		p.Slots[i], err = readSlotItem(stream)
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }

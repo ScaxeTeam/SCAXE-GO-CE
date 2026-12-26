@@ -3,12 +3,14 @@ package entity
 import "math/rand"
 
 const FishingHookNetworkID = 77
+
 type FishingHook struct {
 	Entity
-	OwnerID int64
+	OwnerID   int64
 	WaitTimer int
-	Hooked bool
+	Hooked    bool
 }
+
 func NewFishingHook(ownerID int64) *FishingHook {
 	fh := &FishingHook{
 		OwnerID:   ownerID,
@@ -37,17 +39,19 @@ func (fh *FishingHook) IsHooked() bool {
 }
 
 const ExperienceOrbNetworkID = 69
+
 type ExperienceOrb struct {
 	Entity
-	Experience int
+	Experience  int
 	PickupDelay int
-	Age int
+	Age         int
 }
 
 const (
 	ExperienceOrbMaxAge     = 6000
 	ExperienceOrbPickupDist = 2.0
 )
+
 func NewExperienceOrb(experience int) *ExperienceOrb {
 	orb := &ExperienceOrb{
 		Experience:  experience,
@@ -79,11 +83,13 @@ func (o *ExperienceOrb) GetExperience() int {
 }
 
 const BigFireballNetworkID = 85
+
 type BigFireball struct {
 	Entity
-	ShooterID int64
+	ShooterID      int64
 	ExplosionPower float64
 }
+
 func NewBigFireball(shooterID int64) *BigFireball {
 	fb := &BigFireball{
 		ShooterID:      shooterID,
@@ -99,10 +105,12 @@ func NewBigFireball(shooterID int64) *BigFireball {
 }
 
 const SmallFireballNetworkID = 94
+
 type SmallFireball struct {
 	Entity
 	ShooterID int64
 }
+
 func NewSmallFireball(shooterID int64) *SmallFireball {
 	fb := &SmallFireball{
 		ShooterID: shooterID,
@@ -117,10 +125,12 @@ func NewSmallFireball(shooterID int64) *SmallFireball {
 }
 
 const LavaSlimeNetworkID = 42
+
 type LavaSlime struct {
 	*Monster
 	Size int
 }
+
 func NewLavaSlime() *LavaSlime {
 	size := 1 + rand.Intn(4)
 	m := NewMonster(LavaSlimeNetworkID, "Magma Cube", lavaSlimeHealthForSize(size),

@@ -21,7 +21,9 @@ func (p *ChunkRadiusUpdatedPacket) Name() string {
 
 func (p *ChunkRadiusUpdatedPacket) Encode(stream *BinaryStream) error {
 	EncodeHeader(stream, p.ID())
-	logger.DebugPacket("ChunkRadiusUpdatedPacket.Encode", "radius", p.Radius)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("ChunkRadiusUpdatedPacket.Encode", "radius", p.Radius)
+	}
 	stream.WriteInt(p.Radius)
 	return nil
 }
@@ -33,7 +35,9 @@ func (p *ChunkRadiusUpdatedPacket) Decode(stream *BinaryStream) error {
 		logger.Error("ChunkRadiusUpdatedPacket.Decode", "error", err)
 		return err
 	}
-	logger.DebugPacket("ChunkRadiusUpdatedPacket.Decode", "radius", p.Radius)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("ChunkRadiusUpdatedPacket.Decode", "radius", p.Radius)
+	}
 	return nil
 }
 

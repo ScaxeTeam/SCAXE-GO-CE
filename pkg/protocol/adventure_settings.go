@@ -10,9 +10,13 @@ type AdventureSettingsPacket struct {
 const (
 	AdventureFlagWorldImmutable   = 1 << 0
 	AdventureFlagNoPlayerVsPlayer = 1 << 1
-	AdventureFlagAutoJump         = 1 << 5
-	AdventureFlagAllowFlight      = 1 << 6
-	AdventureFlagNoClip           = 1 << 7
+	AdventureFlagNoPlayerVsMob    = 1 << 2
+	AdventureFlagNoMobVsPlayer    = 1 << 3
+	AdventureFlagStaticTime       = 1 << 4
+	AdventureFlagNametagsVisible  = 1 << 5
+	AdventureFlagAutoJump         = 1 << 6
+	AdventureFlagAllowFlight      = 1 << 7
+	AdventureFlagNoClip           = 1 << 8
 	AdventureFlagFlying           = 1 << 9
 )
 

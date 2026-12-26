@@ -1,5 +1,7 @@
 package item
 
+import "github.com/scaxe/scaxe-go/pkg/nbt"
+
 var creativeItems []Item
 
 func InitCreativeItems() {
@@ -409,8 +411,8 @@ func InitCreativeItems() {
 	add(116, 0)
 	add(165, 0)
 
-	for i := 0; i < 80; i++ {
-		add(403, 0)
+	for _, ench := range creativeBookEnchantments {
+		addEnchantedBook(ench.id, ench.level)
 	}
 
 	add(35, 0)
@@ -464,6 +466,7 @@ func InitCreativeItems() {
 	add(351, 2)
 	add(351, 6)
 
+	add(374, 0)
 	for i := 0; i <= 35; i++ {
 		add(373, i)
 	}
@@ -477,15 +480,130 @@ func add(id, meta int) {
 	creativeItems = append(creativeItems, NewItem(id, meta, 1))
 }
 
+func addEnchantedBook(enchantID, level int) {
+	it := NewItem(403, 0, 1)
+	root := nbt.NewCompoundTag("")
+	enchantments := nbt.NewListTag("ench", nbt.TagCompound)
+	enchantment := nbt.NewCompoundTag("")
+	enchantment.Set(nbt.NewShortTag("id", int16(enchantID)))
+	enchantment.Set(nbt.NewShortTag("lvl", int16(level)))
+	enchantments.Add(enchantment)
+	root.Set(enchantments)
+	it.SetNBT(root)
+	creativeItems = append(creativeItems, it)
+}
+
+type creativeBookEnchant struct {
+	id    int
+	level int
+}
+
+var creativeBookEnchantments = []creativeBookEnchant{
+	{id: 0, level: 1},
+	{id: 0, level: 2},
+	{id: 0, level: 3},
+	{id: 0, level: 4},
+	{id: 1, level: 1},
+	{id: 1, level: 2},
+	{id: 1, level: 3},
+	{id: 1, level: 4},
+	{id: 2, level: 1},
+	{id: 2, level: 2},
+	{id: 2, level: 3},
+	{id: 2, level: 4},
+	{id: 3, level: 1},
+	{id: 3, level: 2},
+	{id: 3, level: 3},
+	{id: 3, level: 4},
+	{id: 4, level: 1},
+	{id: 4, level: 2},
+	{id: 4, level: 3},
+	{id: 4, level: 4},
+	{id: 5, level: 1},
+	{id: 5, level: 2},
+	{id: 5, level: 3},
+	{id: 6, level: 1},
+	{id: 6, level: 2},
+	{id: 6, level: 3},
+	{id: 7, level: 1},
+	{id: 7, level: 2},
+	{id: 7, level: 3},
+	{id: 8, level: 1},
+	{id: 9, level: 1},
+	{id: 9, level: 2},
+	{id: 9, level: 3},
+	{id: 9, level: 4},
+	{id: 9, level: 5},
+	{id: 10, level: 1},
+	{id: 10, level: 2},
+	{id: 10, level: 3},
+	{id: 10, level: 4},
+	{id: 10, level: 5},
+	{id: 11, level: 1},
+	{id: 11, level: 2},
+	{id: 11, level: 3},
+	{id: 11, level: 4},
+	{id: 11, level: 5},
+	{id: 12, level: 1},
+	{id: 12, level: 2},
+	{id: 13, level: 1},
+	{id: 13, level: 2},
+	{id: 14, level: 1},
+	{id: 14, level: 2},
+	{id: 14, level: 3},
+	{id: 15, level: 1},
+	{id: 15, level: 2},
+	{id: 15, level: 3},
+	{id: 15, level: 4},
+	{id: 15, level: 5},
+	{id: 16, level: 1},
+	{id: 17, level: 1},
+	{id: 17, level: 2},
+	{id: 17, level: 3},
+	{id: 18, level: 1},
+	{id: 18, level: 2},
+	{id: 18, level: 3},
+	{id: 19, level: 1},
+	{id: 19, level: 2},
+	{id: 19, level: 3},
+	{id: 19, level: 4},
+	{id: 19, level: 5},
+	{id: 20, level: 1},
+	{id: 20, level: 2},
+	{id: 21, level: 1},
+	{id: 22, level: 1},
+	{id: 23, level: 1},
+	{id: 23, level: 2},
+	{id: 23, level: 3},
+	{id: 24, level: 1},
+	{id: 24, level: 2},
+	{id: 24, level: 3},
+}
+
+func enchantedBookNBT(enchantID, level int) []byte {
+	return []byte{
+		0x0a, 0x00, 0x00,
+		0x09, 0x04, 0x00, 'e', 'n', 'c', 'h',
+		0x0a, 0x01, 0x00, 0x00, 0x00,
+		0x02, 0x02, 0x00, 'i', 'd', byte(enchantID), byte(enchantID >> 8),
+		0x02, 0x03, 0x00, 'l', 'v', 'l', byte(level), byte(level >> 8),
+		0x00, 0x00,
+	}
+}
+
 func GetCreativeItems() []Item {
 	if len(creativeItems) == 0 {
 		InitCreativeItems()
 	}
-	return creativeItems
+	items := make([]Item, len(creativeItems))
+	for index := range creativeItems {
+		items[index] = creativeItems[index].Clone()
+	}
+	return items
 }
 
-func AddCreativeItem(item Item) {
-	creativeItems = append(creativeItems, item)
+func AddCreativeItem(it Item) {
+	creativeItems = append(creativeItems, it.Clone())
 }
 
 func ClearCreativeItems() {

@@ -4,11 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"runtime/debug"
 	"sync"
 
-	"github.com/sandertv/go-raknet"
 	"github.com/scaxe/scaxe-go/pkg/logger"
 	"github.com/scaxe/scaxe-go/pkg/protocol"
+	"github.com/sandertv/go-raknet"
 )
 
 type Server struct {
@@ -84,6 +85,12 @@ func (s *Server) Stop() {
 }
 
 func (s *Server) acceptLoop() {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Error("Panic in network accept loop", "panic", r)
+			logger.ProxyEvent("!!! Network accept loop panic", "panic", r, "stack", string(debug.Stack()))
+		}
+	}()
 	logger.Debug("Server.acceptLoop", "status", "started")
 
 	for {
@@ -127,6 +134,10 @@ func (s *Server) handleSession(session *Session) {
 	logger.Debug("Server.handleSession", "address", addr, "status", "started")
 
 	defer func() {
+		if r := recover(); r != nil {
+			logger.Error("Panic in network session", "address", addr, "panic", r)
+			logger.ProxyEvent("!!! Network session panic", "address", addr, "panic", r, "stack", string(debug.Stack()))
+		}
 		s.mu.Lock()
 		delete(s.sessions, addr)
 		s.mu.Unlock()
@@ -207,7 +218,9 @@ func (s *Server) handleSession(session *Session) {
 				logger.Info("Server.handleSession", "event", "login_complete", "username", loginPkt.Username)
 			}
 
-			logger.Debug("Server.handleSession", "packetID", pkt.ID(), "packetName", pkt.Name())
+			if logger.IsDebugPacketEnabled() {
+				logger.DebugPacket("Server.handleSession", "packetID", pkt.ID(), "packetName", pkt.Name())
+			}
 			if s.OnPacket != nil {
 				s.OnPacket(session, pkt)
 			}
@@ -228,7 +241,9 @@ func (s *Server) GetSessionCount() int {
 }
 
 func (s *Server) Broadcast(pkt protocol.DataPacket) {
-	logger.Debug("Server.Broadcast", "packetID", pkt.ID(), "packetName", pkt.Name())
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Server.Broadcast", "packetID", pkt.ID(), "packetName", pkt.Name())
+	}
 
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -291,19 +306,25 @@ func (s *Session) ReadPacket() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	logger.Debug("Session.ReadPacket", "size", n)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Session.ReadPacket", "size", n)
+	}
 	return buf[:n], nil
 }
 
 func (s *Session) ProcessRawPacket(data []byte) ([]protocol.DataPacket, error) {
-	logger.Debug("Session.ProcessRawPacket", "size", len(data))
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Session.ProcessRawPacket", "size", len(data))
+	}
 
 	if len(data) == 0 {
 		return nil, nil
 	}
 
 	packetID := data[0]
-	logger.Debug("Session.ProcessRawPacket", "packetID", packetID)
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Session.ProcessRawPacket", "packetID", packetID)
+	}
 
 	if packetID == protocol.IDBatch {
 		batch := protocol.NewBatchPacket()
@@ -338,7 +359,9 @@ func (s *Session) SendPacket(pkt protocol.DataPacket) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	logger.Debug("Session.SendPacket", "packetID", pkt.ID(), "packetName", pkt.Name())
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Session.SendPacket", "packetID", pkt.ID(), "packetName", pkt.Name())
+	}
 
 	stream := protocol.NewBinaryStream()
 	if err := pkt.Encode(stream); err != nil {
@@ -367,7 +390,9 @@ func (s *Session) SendPacket(pkt protocol.DataPacket) error {
 		return err
 	}
 
-	logger.Debug("Session.SendPacket", "sent", len(finalStream.Bytes()), "bytes")
+	if logger.IsDebugPacketEnabled() {
+		logger.DebugPacket("Session.SendPacket", "sent", len(finalStream.Bytes()), "bytes")
+	}
 	return nil
 }
 
@@ -385,7 +410,9 @@ func (s *Session) SendPacketDirect(pkt protocol.DataPacket) error {
 }
 
 func (s *Session) Close(reason string) {
-	logger.Debug("Session.Close", "address", s.RemoteAddr(), "reason", reason)
+	logger.Debug("Session.Close",
+		"address", s.RemoteAddr(),
+		"reasonBytes", len(reason))
 
 	disconnect := protocol.NewDisconnectPacket()
 	disconnect.Message = reason
@@ -396,6 +423,6 @@ func (s *Session) Close(reason string) {
 }
 
 func (s *Session) Kick(message string) {
-	logger.Info("Session.Kick", "address", s.RemoteAddr(), "message", message)
+	logger.Info("Session.Kick", "address", s.RemoteAddr(), "messageBytes", len(message))
 	s.Close(message)
 }

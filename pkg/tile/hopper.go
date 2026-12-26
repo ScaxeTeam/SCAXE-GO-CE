@@ -6,9 +6,10 @@ import (
 )
 
 const (
-	HopperSlots = 5
+	HopperSlots         = 5
 	HopperCooldownTicks = 8
 )
+
 type Hopper struct {
 	SpawnableBase
 	ContainerBase
@@ -17,6 +18,7 @@ type Hopper struct {
 	Cooldown   int
 	NeedUpdate bool
 }
+
 func NewHopper(chunk *world.Chunk, nbtData *nbt.CompoundTag) Tile {
 	h := &Hopper{}
 	InitSpawnableBase(&h.SpawnableBase, TypeHopper, chunk, nbtData)

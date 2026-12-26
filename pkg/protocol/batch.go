@@ -52,9 +52,18 @@ func (p *BatchPacket) Decode(stream *BinaryStream) error {
 }
 
 func CreateBatch(packets []DataPacket) ([]byte, error) {
+	payload, _, _, err := CreateBatchWithStats(packets)
+	return payload, err
+}
+
+func CreateBatchWithStats(packets []DataPacket) ([]byte, int, int, error) {
 	var rawBuf bytes.Buffer
+	packetCount := 0
 
 	for _, pkt := range packets {
+		if pkt == nil {
+			continue
+		}
 
 		stream := NewBinaryStream()
 
@@ -68,6 +77,7 @@ func CreateBatch(packets []DataPacket) ([]byte, error) {
 		binary.Write(&rawBuf, binary.BigEndian, uint32(len(pktData)))
 
 		rawBuf.Write(pktData)
+		packetCount++
 	}
 
 	var compressedBuf bytes.Buffer
@@ -76,11 +86,11 @@ func CreateBatch(packets []DataPacket) ([]byte, error) {
 	_, err := w.Write(rawBuf.Bytes())
 	if err != nil {
 		w.Close()
-		return nil, err
+		return nil, 0, packetCount, err
 	}
 	w.Close()
 
-	return compressedBuf.Bytes(), nil
+	return compressedBuf.Bytes(), rawBuf.Len(), packetCount, nil
 }
 
 func (p *BatchPacket) Compress(data []byte) error {
@@ -137,9 +147,14 @@ func DecodePackets(data []byte) ([]DataPacket, error) {
 		}
 		pid := pktData[0]
 
+		if pid == IDBatch {
+			logger.Warn("DecodePackets", "warning", "nested batch skipped")
+			continue
+		}
+
 		pkt := GetPacket(pid)
 		if pkt == nil {
-
+			logger.Warn("DecodePackets", "warning", "unknown packet in batch", "packetID", pid)
 			continue
 		}
 

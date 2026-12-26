@@ -13,7 +13,6 @@ type AddEntityPacket struct {
 	Yaw      float32
 	Pitch    float32
 	Metadata []byte
-
 }
 
 func NewAddEntityPacket() *AddEntityPacket {
