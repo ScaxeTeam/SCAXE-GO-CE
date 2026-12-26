@@ -12,7 +12,7 @@ go build -o scaxe-go ./cmd/server
 
 ## 生成式 AI 使用披露
 
-本项目开发与测试过程中大量使用了 `gemini-3.1-pro`、`gemini-3.6-flash` 与 `claude-opus-4-6` 辅助生成代码。软件按现状提供，部署前请自行测试。
+本项目开发与测试过程中大量使用了 `gemini-3.1-pro`、`gemini-3.6-flash`、`gemini-4-carbon` 与 `claude-opus-4-6` 辅助生成代码。软件按现状提供，部署前请自行测试。
 
 ## 协议与说明
 
